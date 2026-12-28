@@ -41,6 +41,7 @@ INTER_ITALIC_FONT_PATH: Path = FONTS_DIR / "InterVariable-Italic.woff2"
 IBM_PLEX_MONO_REG_PATH: Path = FONTS_DIR / "IBMPlexMono-Regular.woff2"
 IBM_PLEX_MONO_MED_PATH: Path = FONTS_DIR / "IBMPlexMono-Medium.woff2"
 IBM_PLEX_MONO_SEMI_PATH: Path = FONTS_DIR / "IBMPlexMono-SemiBold.woff2"
+SOURCE_SERIF_BOLD_PATH: Path = FONTS_DIR / "SourceSerif4-Bold.woff2"
 SOURCE_SERIF_BI_PATH: Path = FONTS_DIR / "SourceSerif4-BoldItalic.woff2"
 UI_PREFS_PATH: Path = REPORTS_DIR / "ui_preferences.json"
 
@@ -178,6 +179,7 @@ def _load_bundled_fonts_css() -> str:
         _font_face_rule("IBM Plex Mono", IBM_PLEX_MONO_REG_PATH, "400", "normal"),
         _font_face_rule("IBM Plex Mono", IBM_PLEX_MONO_MED_PATH, "500", "normal"),
         _font_face_rule("IBM Plex Mono", IBM_PLEX_MONO_SEMI_PATH, "600 700", "normal"),
+        _font_face_rule("Source Serif 4", SOURCE_SERIF_BOLD_PATH, "700", "normal"),
         _font_face_rule("Source Serif 4", SOURCE_SERIF_BI_PATH, "700", "italic"),
     ]
     return "\n".join(r for r in rules if r)
@@ -252,7 +254,7 @@ def get_type_scale(base_px: int | None = None) -> Dict[str, int]:
         "h1": round(40 * k),
         "h2": round(30 * k),
         "h3": round(24 * k),
-        "model_name": round(22 * k),
+        "model_name": round(24 * k),
         "nav": round(18 * k),
         "input": round(18 * k),
         "btn": round(17 * k),
@@ -344,7 +346,7 @@ def inject_theme_css() -> None:
 
     # Style 1 — IBM Plex Mono (17-20px)
     f_mono_nav = _fluid_clamp(17, 18, k)
-    f_model_bold = _fluid_clamp(20, 22, k)
+    f_model_serif = _fluid_clamp(21, 24, k)
     f_mono_metric = _fluid_clamp(17, 19, k)
     f_mono_tag = _fluid_clamp(14, 16, k, floor_px=14)
 
@@ -552,15 +554,28 @@ def inject_theme_css() -> None:
             line-height: 1.48;
         }}
 
-        /* AI model names: Inter Bold 700 (22px desktop / 20px mobile) */
+        /* AI model names & comparison headings: Source Serif 4 Bold 700 upright (24px desktop / 21px mobile) */
         .model-name {{
-            font-family: {UI_FONT_FAMILY} !important;
+            font-family: {SERIF_DISPLAY_FAMILY} !important;
             font-style: normal !important;
-            font-size: {f_model_bold} !important;
+            font-size: {f_model_serif} !important;
             font-weight: 700 !important;
             color: {t['text']} !important;
-            line-height: 1.3 !important;
+            line-height: 1.28 !important;
             margin: 0.35rem 0 0.15rem 0;
+            overflow-wrap: anywhere;
+        }}
+        .block-container h2.compare-heading,
+        h2.compare-heading {{
+            font-family: {SERIF_DISPLAY_FAMILY} !important;
+            font-style: normal !important;
+            font-size: {f_model_serif} !important;
+            font-weight: 700 !important;
+            color: {t['text']} !important;
+            letter-spacing: -0.01em !important;
+            margin: 1.65rem 0 0.65rem 0 !important;
+            padding: 0 !important;
+            line-height: 1.25 !important;
             overflow-wrap: anywhere;
         }}
         .big-answer {{
@@ -617,12 +632,12 @@ def inject_theme_css() -> None:
             margin-bottom: 0.35rem;
         }}
         .rec-hero-winner {{
-            font-family: {UI_FONT_FAMILY} !important;
+            font-family: {SERIF_DISPLAY_FAMILY} !important;
             font-style: normal !important;
             font-weight: 700 !important;
-            font-size: {f_model_bold};
+            font-size: {f_model_serif};
             color: {t['hero_text']};
-            line-height: 1.28;
+            line-height: 1.26;
             margin-bottom: 0.45rem;
             overflow-wrap: anywhere;
         }}
@@ -663,24 +678,29 @@ def inject_theme_css() -> None:
 
         a {{ color: {t['accent_deep']} !important; text-decoration: underline !important; text-underline-offset: 3px; }}
         input[type="radio"], input[type="checkbox"] {{ accent-color: {t['accent']} !important; }}
-        span[data-baseweb="tag"] {{
+        span[data-baseweb="tag"],
+        span[data-tag],
+        [data-testid="stMultiSelectTagsContainer"] span[data-tag] {{
             background-color: {t['accent_soft']} !important;
             color: {t['text']} !important;
             border: 1px solid {t['accent']} !important;
             border-radius: 2px !important;
-            font-family: {UI_FONT_FAMILY} !important;
+            font-family: {SERIF_DISPLAY_FAMILY} !important;
             font-style: normal !important;
-            font-size: {f_model_bold} !important;
+            font-size: {f_model_serif} !important;
             font-weight: 700 !important;
             max-width: 100% !important;
             height: auto !important;
-            padding: 0.25rem 0.55rem !important;
+            padding: 0.25rem 0.6rem !important;
             overflow-wrap: anywhere !important;
         }}
-        span[data-baseweb="tag"] span {{
-            font-family: {UI_FONT_FAMILY} !important;
+        span[data-baseweb="tag"] span,
+        span[data-tag] > span,
+        [data-testid="stMultiSelectTagsContainer"] span[data-tag] span {{
+            font-family: {SERIF_DISPLAY_FAMILY} !important;
+            font-style: normal !important;
             font-weight: 700 !important;
-            font-size: {f_model_bold} !important;
+            font-size: {f_model_serif} !important;
             white-space: normal !important;
         }}
 
@@ -879,10 +899,10 @@ def inject_theme_css() -> None:
             color: {t['text']} !important;
         }}
         [role="option"] {{
-            font-family: {UI_FONT_FAMILY} !important;
+            font-family: {SERIF_DISPLAY_FAMILY} !important;
             font-style: normal !important;
             font-weight: 700 !important;
-            font-size: {f_model_bold} !important;
+            font-size: {f_model_serif} !important;
             color: {t['text']} !important;
             background-color: {t['surface']} !important;
         }}

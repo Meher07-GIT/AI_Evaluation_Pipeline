@@ -18,6 +18,7 @@ from ui.theme import (
     INTER_FONT_PATH,
     INTER_ITALIC_FONT_PATH,
     SOURCE_SERIF_BI_PATH,
+    SOURCE_SERIF_BOLD_PATH,
     get_type_scale,
     load_ui_preferences,
     save_ui_preferences,
@@ -33,6 +34,7 @@ def test_font_size_presets_and_bundled_three_fonts():
         IBM_PLEX_MONO_REG_PATH,
         IBM_PLEX_MONO_MED_PATH,
         IBM_PLEX_MONO_SEMI_PATH,
+        SOURCE_SERIF_BOLD_PATH,
         SOURCE_SERIF_BI_PATH,
     ):
         assert fp.exists() and fp.stat().st_size > 20_000, f"Missing bundled font: {fp}"
@@ -78,6 +80,7 @@ def test_apptest_settings_typography_controls_light_and_dark(tmp_path: Path):
             assert not at.exception
             md_text = "\n".join(m.value for m in at.markdown)
             assert "Typography" in md_text
+            assert "Source Serif 4 Bold" in md_text
             assert "Source Serif 4 Bold Italic" in md_text
             assert "IBM Plex Mono" in md_text
             assert "Inter Italic" in md_text

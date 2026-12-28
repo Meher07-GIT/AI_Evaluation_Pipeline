@@ -261,7 +261,7 @@ def render() -> None:
             st.rerun()
 
     # SECTION B — Best Model Recommendation (NOIRÉ Obsidian Hero Panel)
-    st.markdown('<h2 class="sub-heading">Best model recommendation</h2>', unsafe_allow_html=True)
+    st.markdown('<h2 class="compare-heading">Best model recommendation</h2>', unsafe_allow_html=True)
     p_col, _ = st.columns([2.2, 2.8])
     priority = p_col.selectbox(
         "Evaluation priority",
@@ -295,7 +295,7 @@ def render() -> None:
         )
 
     # SECTION C — Recommendations by Use Case
-    st.markdown('<h2 class="sub-heading">Recommendations by use case</h2>', unsafe_allow_html=True)
+    st.markdown('<h2 class="compare-heading">Recommendations by use case</h2>', unsafe_allow_html=True)
     uc_cols = st.columns(2)
     uc_cols[0].markdown(f'<div class="surface"><span class="muted">Best verified accuracy</span><br/><strong>{html.escape(rec.highest_accuracy or "Not established")}</strong></div>', unsafe_allow_html=True)
     uc_cols[1].markdown(f'<div class="surface"><span class="muted">Fastest response time</span><br/><strong>{html.escape(rec.fastest_model or "Not available")}</strong></div>', unsafe_allow_html=True)
@@ -311,7 +311,7 @@ def render() -> None:
         st.caption("Category winners (verified questions only): " + " | ".join(f"{k}: {v}" for k, v in rec.category_winners.items()))
 
     # SECTION D — Simple Model Comparison
-    st.markdown('<h2 class="sub-heading">Simple model comparison</h2>', unsafe_allow_html=True)
+    st.markdown('<h2 class="compare-heading">Simple model comparison</h2>', unsafe_allow_html=True)
     st.dataframe(
         pd.DataFrame(
             [

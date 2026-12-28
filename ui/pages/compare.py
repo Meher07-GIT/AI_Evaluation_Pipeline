@@ -95,7 +95,7 @@ def render() -> None:
     else:
         st.info(f"**{rec.winner_label}:** {rec.reason}")
 
-    st.markdown('<h2 class="sub-heading">Model comparison summary</h2>', unsafe_allow_html=True)
+    st.markdown('<h2 class="compare-heading">Model comparison summary</h2>', unsafe_allow_html=True)
     st.dataframe(
         pd.DataFrame(
             [

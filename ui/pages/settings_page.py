@@ -168,7 +168,7 @@ def render() -> None:
         f'<div class="surface">'
         f'<span class="muted">Live typography preview ({FONT_SIZE_LABELS[cur_px]})</span>'
         f'<div style="font-family:&quot;Source Serif 4&quot;,Cambria,serif;font-style:italic;font-weight:700;font-size:{sc["h2"]}px;margin:0.35rem 0 0.25rem 0;">Heading sample (Source Serif 4 Bold Italic)</div>'
-        f'<div style="font-family:&quot;Inter&quot;,sans-serif;font-weight:700;font-size:{sc["model_name"]}px;margin:0.2rem 0 0.15rem 0;">Gemini 3.8 Flash (Inter Bold — Model Name)</div>'
+        f'<div style="font-family:&quot;Source Serif 4&quot;,Cambria,serif;font-style:normal;font-weight:700;font-size:{sc["model_name"]}px;margin:0.2rem 0 0.15rem 0;">Gemini 3.5 Flash Lite (Source Serif 4 Bold — Model Name)</div>'
         f'<div style="font-family:&quot;IBM Plex Mono&quot;,monospace;font-size:{sc["num"]}px;margin:0.1rem 0 0.3rem 0;">gemini-3.8-flash • 0.84 s • 94.2% (IBM Plex Mono)</div>'
         f'<div style="font-family:&quot;Inter&quot;,sans-serif;font-style:italic;font-size:{sc["caption"]}px;margin-bottom:0.25rem;">Supporting explanation and helper text (Inter Italic).</div>'
         f'<div style="font-size:{sc["base"]}px;font-weight:400;line-height:1.55;">'

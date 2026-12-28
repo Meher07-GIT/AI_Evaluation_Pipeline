@@ -22,7 +22,7 @@
 - **Loaded webfonts in `document.fonts`:**
   - `Inter:100 900:normal` & `Inter:100 900:italic`
   - `IBM Plex Mono:400:normal`, `500:normal`, `600 700:normal`
-  - `Source Serif 4:700:italic`
+  - `Source Serif 4:700:normal` (`SourceSerif4-Bold.woff2`, `81.5 KB`) & `Source Serif 4:700:italic`
   - `Material Symbols Rounded:400:normal` *(all icons crisp — `«`, `»`, `▸`, `⌄`, `⊗`)*
 - **Verified computed roles:**
   - `.brand-name` → `Source Serif 4`, **`34px`**, `700 italic`
@@ -30,7 +30,7 @@
   - `.page-desc` → `Inter`, **`18px`** desktop (`16px` mobile), `400 italic`
   - Sidebar nav buttons → `IBM Plex Mono`, **`18px`**, `600 normal` (`#B9966A` active)
   - Status tags → `IBM Plex Mono`, **`16px`**, `500 normal`
-  - AI model names (`.model-name`, selection tags, dropdowns, `.rec-hero-winner`, chart labels) → `Inter`, **`700` bold**, `clamp(20px, ..., 22px)`
+  - AI model names (`.model-name`, `span[data-tag]` selection chips, dropdowns, `.rec-hero-winner`, `.compare-heading`) → **`Source Serif 4`**, **`700` bold upright (`normal`)**, **`24px` desktop / `21px` mobile** (`overflow=False` on both `1440×900` & `390×844`)
 - **Console errors:** `0`
 
 ---

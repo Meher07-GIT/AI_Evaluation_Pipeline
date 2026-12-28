@@ -31,7 +31,7 @@ All fonts are bundled locally in `assets/fonts/` as `.woff2` (embedded once per 
 | Role | Font Family | Weight / Style | Fluid Size (Mobile → Desktop) |
 |---|---|---|---|
 | **App title, Page & Results headings, Conclusions** | **Source Serif 4** (`SourceSerif4-BoldItalic.woff2`) | `700 italic` | Brand `26–34px` • H1 `30–40px` • H2 `26–34px` • Score `32–42px` |
-| **AI model names** (cards, selection tags, dropdowns, recommendations, graph labels) | **Inter** (`InterVariable.woff2`) | `700` (Bold) | `20px` mobile → `22px` desktop |
+| **AI model names, selection chips/dropdowns, recommendations & comparison headings** | **Source Serif 4** (`SourceSerif4-Bold.woff2`) | `700` (Bold, upright) | `21px` mobile → `24px` desktop |
 | **Navigation, technical IDs, code, metrics, tags, details** | **IBM Plex Mono** (`IBMPlexMono-{Regular,Medium,SemiBold}.woff2`) | `400/500/600` | Nav `17–18px` • Metrics `17–19px` • Tags `14–16px` |
 | **Instructions, descriptions, placeholders, explanations, helper text** | **Inter Italic** (`InterVariable-Italic.woff2`) | `400 italic` | `16–18px` |
 | **Long paragraphs, buttons, tables, AI answers** | **Inter** (`InterVariable.woff2`) | `400/500/600` | Body `17–19px` • Buttons `16–18px` • Tables `15–17px` |
