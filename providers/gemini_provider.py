@@ -24,8 +24,8 @@ def _is_likely_free_text_model(short_id: str) -> bool:
         return False
     if any(marker in low for marker in PAID_ONLY_MODEL_MARKERS):
         return False
-    # Exclude deprecated 1.x / 2.0 / pro-preview / image-only / live-only models
-    if any(skip in low for skip in ("-pro", "-image", "-live", "1.0", "1.5", "2.0", "thinking", "learnlm")):
+    # Exclude deprecated 1.x / 2.0 / pro-preview / image-only / live-only / omni / preview models
+    if any(skip in low for skip in ("-pro", "-image", "-live", "-preview", "omni", "1.0", "1.5", "2.0", "thinking", "learnlm")):
         return False
     return ("flash" in low) or ("hydrogen" in low)
 
@@ -38,7 +38,7 @@ class GeminiProvider(BaseProvider):
 
     def __init__(
         self,
-        model_id: str = "gemini-flash-latest",
+        model_id: str = "gemini-3.5-flash-lite",
         *,
         api_key: Optional[str] = None,
         **kwargs,
@@ -49,7 +49,7 @@ class GeminiProvider(BaseProvider):
     def _build_client(self, timeout_seconds: int = 30):
         if not self._api_key:
             raise AuthError(
-                "GEMINI_API_KEY is missing. Add your free Google AI Studio key in .env or API Settings, or use Mock mode.",
+                "GEMINI_API_KEY is missing. Add your free Google AI Studio key in .env or Settings.",
                 provider=self.provider_name,
                 model_id=self.model_id,
             )

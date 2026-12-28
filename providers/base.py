@@ -244,7 +244,7 @@ def classify_error(exc: Exception, *, provider: str, model_id: str) -> ProviderE
         or "not supported for" in low
     ):
         return ModelUnavailableError(
-            f"Model '{model_id}' is unavailable on {provider}. Verify free-tier model IDs in Model Configuration. Details: {raw_msg}",
+            f"Model '{model_id}' is unavailable on {provider}. Verify free-tier model IDs in Models. Details: {raw_msg}",
             provider=provider,
             model_id=model_id,
             status_code=status_code or 404,

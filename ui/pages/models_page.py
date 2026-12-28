@@ -134,13 +134,14 @@ def render() -> None:
         hide_index=True,
     )
     gc1, gc2, _ = st.columns([1.4, 1.6, 2.2])
+    default_test_model = discovered[0] if discovered else gemini_ids[0]
     if gc1.button("Test Gemini connection", disabled=not bool(gemini_key), width="stretch"):
         with st.spinner("Testing Gemini..."):
-            res = create_provider("gemini", gemini_ids[0], session_overrides=overrides).test_connection()
+            res = create_provider("gemini", default_test_model, session_overrides=overrides).test_connection()
         st.success(res.message) if res.ok else st.error(res.message)
     if gc2.button("Discover Gemini models", disabled=not bool(gemini_key), width="stretch"):
         with st.spinner("Querying Gemini free-tier models..."):
-            found = create_provider("gemini", gemini_ids[0], session_overrides=overrides).list_available_models()
+            found = create_provider("gemini", default_test_model, session_overrides=overrides).list_available_models()
         if found:
             st.session_state.discovered_gemini_models = found
             st.success(f"Discovered {len(found)} free-eligible models.")
