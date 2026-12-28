@@ -17,7 +17,7 @@ A lightweight, beginner-friendly, **zero-budget** multi-model AI evaluation and 
   - **Programming static check:** Safe Python `ast.parse()` syntax verification (never executes AI-generated code on host).
   - **Optional anonymized AI-as-a-Judge:** Strict JSON 1–5 rubric, `<DATA>` anti-injection framing, self-judge warnings, explicitly labeled `AI-Assessed` (never proven fact).
   - **Multi-model agreement analysis:** Never treats consensus as factual proof (`Models agree — correctness not independently verified.`).
-- **6-Section NOIRÉ Editorial Responsive Workspace (`Boska` / `Satoshi`, Obsidian Dark default & Parchment Light, adjustable `14`/`17`/`20`/`23px` font size):**
+- **6-Section NOIRÉ Responsive Workspace (locally bundled 3-font system: `Source Serif 4 Bold Italic` headings, `IBM Plex Mono` nav/IDs/metrics, `Inter Italic` instructions/helpers, `Inter Bold 700` model names; Obsidian Dark default & Parchment Light; adjustable `Small`/`Normal`/`Large`/`Extra Large` font size):**
   1. **Evaluate** (Quick, Dataset, Document evaluation)
   2. **Results** (Question-first verification cards, Sections A–G, recommendation panel, manual review, exports, Colab import)
   3. **Compare** (Fair common-question verified accuracy, speed, outcomes, `0–100%` axes)

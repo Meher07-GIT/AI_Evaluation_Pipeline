@@ -1,4 +1,4 @@
-"""NOIRÉ Editorial & Semantic Plotly visualizations (zero pie charts, >=20px titles, >=14px labels)."""
+"""NOIRÉ color palette Plotly visualizations with custom 3-font typography (zero pie charts, >=20px titles, >=14px labels)."""
 
 from __future__ import annotations
 
@@ -6,10 +6,10 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from ui.theme import get_active_theme_name, get_theme_tokens, get_type_scale
+from ui.theme import SERIF_DISPLAY_FAMILY, UI_FONT_FAMILY, get_active_theme_name, get_theme_tokens, get_type_scale
 
-FONT_FAMILY = '"Satoshi", "Inter", "Segoe UI", system-ui, sans-serif'
-TITLE_FONT = '"Boska", Georgia, "Times New Roman", serif'
+FONT_FAMILY = UI_FONT_FAMILY
+TITLE_FONT = SERIF_DISPLAY_FAMILY
 
 
 def _base_layout(fig: go.Figure, title: str, *, height: int = 340, show_legend: bool = True, top_margin: int = 72) -> go.Figure:
@@ -148,7 +148,7 @@ def correctness_stacked_hbar(summary_df: pd.DataFrame) -> go.Figure:
 
 def render_coverage_progress_bars(summary_df: pd.DataFrame) -> None:
     """4. Individual per-model verification coverage bars (0-100%, zero grey block)."""
-    st.markdown('<h3 style="font-size:20px;margin:0.8rem 0 0.5rem 0;">Answers We Could Verify (Coverage)</h3>', unsafe_allow_html=True)
+    st.markdown('<h3 style="margin:0.8rem 0 0.5rem 0;">Answers we could verify (coverage)</h3>', unsafe_allow_html=True)
     for _, r in summary_df.iterrows():
         verified = int(r["verified_correct"]) + int(r["verified_incorrect"])
         planned = int(r.get("planned_total", verified))

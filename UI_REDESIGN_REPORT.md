@@ -1,16 +1,13 @@
-# UI Redesign Report — Official NOIRÉ Template Adaptation
+# UI Redesign Report — Official NOIRÉ Palette + Custom 3-Font System
 
 **Date:** 2026-12-28  
-**Official Reference:** `https://www.framer.com/marketplace/templates/noir-hotel/` (by Shohag; live preview tokens inspected read-only at `https://noirei.framer.website/`)  
-**Extracted Token Spec:** [NOIRE_DESIGN_TOKENS.md](NOIRE_DESIGN_TOKENS.md)  
-**Responsive Report:** [RESPONSIVE_TEST_REPORT.md](RESPONSIVE_TEST_REPORT.md)  
-**Backup Prior to Adaptation:** `reports/backup_pre_noire_20261228/` and `reports/evaluations_pre_noire_20261228.db`
+**Branch:** `feat/noire-responsive-ui` *(baseline committed locally on `main` at `e795be6`; NOT pushed, merged, or deployed)*  
+**Official Reference:** `https://www.framer.com/marketplace/templates/noir-hotel/` (live preview inspected read-only via headless Chromium at `https://noirei.framer.website/` — exact tokens documented in [NOIRE_DESIGN_TOKENS.md](NOIRE_DESIGN_TOKENS.md))  
+**Responsive Verification:** [RESPONSIVE_TEST_REPORT.md](RESPONSIVE_TEST_REPORT.md)
 
 ---
 
-## 1. Visual Design System (Replaces Previous Burgundy Theme)
-
-All burgundy tokens (`#800020`, `#4C0B20`, `#722F37`, `#FAF7F2`, etc.) have been **completely removed** from active UI files, charts, `.streamlit/config.toml`, and `assets/logo.svg`.
+## 1. Preserved NOIRÉ Color System (Zero Burgundy, Zero New Colors)
 
 | Token | NOIRÉ Obsidian *(Dark — Default)* | NOIRÉ Parchment *(Light)* |
 |---|---|---|
@@ -20,31 +17,40 @@ All burgundy tokens (`#800020`, `#4C0B20`, `#722F37`, `#FAF7F2`, etc.) have been
 | Sidebar background | `#16140F` | `#16140F` |
 | Primary text | `#F2EDE4` | `#1A1813` |
 | Secondary text | `#C9C0B2` | `#4E4940` *(deepened for AA+ contrast)* |
-| Border | `rgba(242, 237, 228, 0.16)` | `#C9C0B2` |
-| Primary accent (Antique Brass) | `#B9966A` | `#B9966A` (deep `#8A6A42` for text tags) |
-| Semantic OK (Sage) | `#6E8B6A` border / `#9BB897` text | `#6E8B6A` border / `#3F5F3C` text |
-| Semantic Error (Terracotta) | `#A65A4E` border / `#D89388` text | `#A65A4E` border / `#823D32` text |
+| Border | `rgba(242, 237, 228, 0.18)` | `#C9C0B2` |
+| Antique Brass Accent | `#B9966A` | `#B9966A` (deep `#8A6A42` text) |
+| Semantic Sage (OK) | `#6E8B6A` border / `#9BB897` text | `#6E8B6A` border / `#3F5F3C` text |
+| Semantic Terracotta (Error) | `#A65A4E` border / `#D89388` text | `#A65A4E` border / `#823D32` text |
 
-- **Typography:** Display serif `"Boska", Georgia, "Times New Roman", serif` + UI/body sans `"Satoshi", "Inter", "Segoe UI", system-ui, sans-serif` (zero restricted fonts bundled or external CDNs required).
-- **Editorial geometry:** Sharp `2px` radii, hairline borders, uppercase tracked eyebrow labels, zero hotel imagery or filler.
-- **Adjustable Global Font Size:** `14px` / `17px` / `20px` / `23px` persisted in `reports/ui_preferences.json`, applied across sidebar, headings, buttons (`>= 44px`), inputs, tables, and Plotly chart titles/legends/axes.
+---
 
-## 2. Updated Files
+## 2. Custom Locally Bundled 3-Font Typography (SIL OFL 1.1)
 
-- [NOIRE_DESIGN_TOKENS.md](NOIRE_DESIGN_TOKENS.md) — Exact extracted tokens, radii, breakpoints, and attribution note.
-- [.streamlit/config.toml](.streamlit/config.toml) — Aligned with Obsidian Dark `#0D0C0A` + `#B9966A` so initial load matches default dark mode without light flash.
-- [assets/logo.svg](assets/logo.svg) — Minimal `#0D0C0A` + `#B9966A` monogram mark.
-- [ui/theme.py](ui/theme.py) — Exact NOIRÉ Dark/Light palettes, fluid `clamp()` typography, responsive breakpoints (`>= 1200px`, `810–1199.98px`, `<= 809.98px`, `<= 380px`), `44px+` touch targets, `min-width: 0` mobile sidebar fix, `prefers-reduced-motion`, `@media (hover: hover)`.
-- [ui/charts.py](ui/charts.py) — NOIRÉ font stacks & colors, `autosize=True`, `0–100%` percentage axes; fixed missing `t["accent_sec"]` token bug (`→ t["accent_deep"]`) and dark-mode stacked bar text contrast.
-- [app.py](app.py) — Updated branding (`NOIRÉ Eval` / `AI Evaluation Pipeline`) and theme dropdown labels.
-- [ui/pages/settings_page.py](ui/pages/settings_page.py) — Updated theme radio labels to `NOIRÉ Obsidian (Dark)` / `NOIRÉ Parchment (Light)`.
-- [ui/pages/results.py](ui/pages/results.py) — Updated hero panel comment (`NOIRÉ Obsidian Hero Panel`).
-- [tests/test_noire_responsive.py](tests/test_noire_responsive.py) — New automated suite verifying exact tokens, zero burgundy leftovers, responsive CSS rules, chart autosize/tokens, and 6-page `AppTest` sweeps.
-- [tests/test_upgrade.py](tests/test_upgrade.py) — Renamed test function from `burgundy` to `noire`.
+All fonts are bundled locally in `assets/fonts/` as `.woff2` (embedded once per boot via `@st.cache_resource` `@font-face`, zero CDN calls, zero decorative Unicode — 100% searchable, selectable, and accessible):
 
-## 3. Verification Status
+| Role | Font Family | Weight / Style | Fluid Size (Mobile → Desktop) |
+|---|---|---|---|
+| **App title, Page & Results headings, Conclusions** | **Source Serif 4** (`SourceSerif4-BoldItalic.woff2`) | `700 italic` | Brand `26–34px` • H1 `30–40px` • H2 `26–34px` • Score `32–42px` |
+| **AI model names** (cards, selection tags, dropdowns, recommendations, graph labels) | **Inter** (`InterVariable.woff2`) | `700` (Bold) | `20px` mobile → `22px` desktop |
+| **Navigation, technical IDs, code, metrics, tags, details** | **IBM Plex Mono** (`IBMPlexMono-{Regular,Medium,SemiBold}.woff2`) | `400/500/600` | Nav `17–18px` • Metrics `17–19px` • Tags `14–16px` |
+| **Instructions, descriptions, placeholders, explanations, helper text** | **Inter Italic** (`InterVariable-Italic.woff2`) | `400 italic` | `16–18px` |
+| **Long paragraphs, buttons, tables, AI answers** | **Inter** (`InterVariable.woff2`) | `400/500/600` | Body `17–19px` • Buttons `16–18px` • Tables `15–17px` |
 
-- **`compileall`:** Passed (exit code `0`, zero syntax errors).
-- **Full `pytest -v`:** `125 passed, 1 failed in 103.04s` (failure was test assertion comparing raw keys `["dark", "light"]` instead of formatted `AppTest` labels `["NOIRÉ Obsidian (Dark)", "NOIRÉ Parchment (Light)"]`).
-- **Targeted re-run after assertion fix:** `pytest tests/test_noire_responsive.py -v` → **`6 passed in 16.70s`** (all **`126/126`** tests passing).
-- **Automated Chrome screenshots / 15-viewport visual check:** **BLOCKED** — `DevToolsActivePort` not enabled on this host. See [RESPONSIVE_TEST_REPORT.md](RESPONSIVE_TEST_REPORT.md).
+- **Adjustable Global Font Size:** `Small` (`16px`), `Normal (Default)` (`19px`), `Large` (`22px`), `Extra Large` (`25px`), plus `Decrease (−)`, `Increase (+)`, `Reset to default`, and live 3-font preview persisted locally in `reports/ui_preferences.json`. Zero API calls on change.
+
+---
+
+## 3. Real Visual & Layout Bugs Caught & Fixed via Headless Chromium
+
+1. **Theme persistence stale-widget bug:** Switching to `NOIRÉ Parchment (Light)` in `Settings` reverted to `Obsidian (Dark)` when navigating via stale `sidebar_theme_select` widget state. Fixed via `set_active_theme_name()` + `on_change` callbacks with pre-render key sync (`app.py`, `ui/pages/settings_page.py`, `ui/theme.py`).
+2. **`768×1024` Tablet phantom 300px left gutter:** Streamlit's collapsed sidebar kept `position: relative; width: 300px` at `768px`, leaving `stMain` at `left: 300px`. Fixed via `data-collapsed="true"` + `:has(...)` inside `@media (max-width: 809.98px)` → confirmed `mainLeft: 0` across `320px–768px`.
+3. **Header clipping on mobile:** Added `padding-top: 3.9rem` desktop / `4.15rem` mobile on `.block-container` → confirmed `clip=False` on all 11 viewports.
+4. **Sidebar nav alignment & dropdown truncation:** Left-aligned nav buttons and shortened sidebar select labels to `Obsidian (Dark)` / `Parchment (Light)`.
+5. **Icon font ligature collision:** Broad `span` CSS rules overrode Streamlit's `Material Symbols Rounded` icon glyphs (`keyboard_arrow_right`, `keyboard_double_arrow_left`). Restored via high-specificity `html body [data-testid="stIconMaterial"]` protection.
+6. **Light-mode form label contrast:** Fixed faint labels inside `st.expander` / `st.form` in `NOIRÉ Parchment (Light)`.
+7. **Chart token KeyError:** Fixed missing `t["accent_sec"]` → `t["accent_deep"]` in `ui/charts.py` light-mode `latency_hbar`.
+
+## 4. Known Streamlit Platform Limitations (Honest)
+
+- **Glide Data Grid (`st.dataframe`) `<canvas>` and BaseWeb outer select wrapper** inherit `.streamlit/config.toml`'s static `base = "dark"` setting when the user toggles to `NOIRÉ Parchment (Light)` at runtime. Changing the canvas background dynamically without restarting Streamlit with a light `config.toml` is a known Streamlit platform limitation.
+- **Physical mobile hardware was NOT tested** — responsive checks ran via headless Chromium emulation inside an isolated `.venv-playwright/` dev environment (NOT added to `requirements.txt`).

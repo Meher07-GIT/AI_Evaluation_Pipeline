@@ -1,68 +1,73 @@
-# Responsive Verification Report — NOIRÉ Template Adaptation
+# Responsive Verification Report — NOIRÉ Palette + 3-Font System
 
 **Date:** 2026-12-28  
-**Design Source:** Official NOIRÉ Framer template (`https://www.framer.com/marketplace/templates/noir-hotel/` by Shohag; live CSS tokens inspected read-only at `https://noirei.framer.website/`).  
-**Extracted Token Reference:** [NOIRE_DESIGN_TOKENS.md](NOIRE_DESIGN_TOKENS.md)  
-**Target Server URL:** `http://127.0.0.1:8501`
+**Branch:** `feat/noire-responsive-ui` *(NOT pushed, merged, or deployed)*  
+**Browser Tooling:** Headless Chrome Headless Shell `161.0.8219.4` via Playwright `1.66.1` installed strictly inside isolated `.venv-playwright/` (**NOT** in production `requirements.txt` or `.venv/`).  
+**Target Server:** `http://127.0.0.1:8501`
 
-> **Honesty Notice:** Automated Chromium/Chrome screenshot capture and interactive viewport resizing could **not** run because Chrome remote debugging (`DevToolsActivePort`) is not enabled on this host. Therefore, **real browser visual rendering across the 15 viewports below is marked `Pending Manual Check`**, never falsely reported as passed. Static CSS/breakpoint verification, chart autosize checks, touch-target audits, and headless Streamlit `AppTest` sweeps across all 6 pages, both themes, and all 4 font sizes **did** execute and passed (`tests/test_noire_responsive.py`).
-
----
-
-## 1. Automated Responsive & Token Verification Summary
-
-| Check | Status | Evidence |
-|---|---|---|
-| Exact NOIRÉ color tokens (`#0D0C0A`, `#16140F`, `#1A1813`, `#221F19`, `#F2EDE4`, `#F7F3EC`, `#EEE8DD`, `#C9C0B2`, `#B9966A`, `#6E8B6A`, `#A65A4E`) | **PASS** | `tests/test_noire_responsive.py::test_noire_exact_tokens_present` |
-| Zero burgundy leftovers (`#800020`, `#4C0B20`, `#722F37`, `#651329`, `#680019`, `#B85B76`, `#FAF7F2`, text label) in active UI & config | **PASS** | `tests/test_noire_responsive.py::test_zero_burgundy_leftovers_in_active_ui_and_config` |
-| `.streamlit/config.toml` & `assets/logo.svg` aligned with Obsidian Dark `#0D0C0A` + Antique Brass `#B9966A` | **PASS** | `tests/test_noire_responsive.py::test_streamlit_config_and_logo_use_noire_tokens` |
-| Responsive CSS breakpoints (`1199.98px`, `809.98px`, `380px`), `flex-wrap`, `overflow-x: auto`, `min-width: 0`, `clamp()`, `prefers-reduced-motion`, `@media (hover: hover)` | **PASS** | `tests/test_noire_responsive.py::test_responsive_css_breakpoints_and_accessibility_rules` |
-| Touch targets (`>= 44px` minimum height across `14`/`17`/`20`/`23px` font presets) | **PASS** | `get_type_scale(px)["btn_min_h"] >= 44` |
-| Plotly charts (`autosize=True`, `Boska` / `Satoshi`, `0–100%` axes, light & dark token validity) | **PASS** | Fixed `t["accent_sec"]` → `t["accent_deep"]` `KeyError` in `ui/charts.py` |
-| Headless `AppTest` — all 6 pages × both themes (`dark`, `light`) + Settings × 4 font sizes (`14`/`17`/`20`/`23px`) | **PASS** | `6/6` in `tests/test_noire_responsive.py` |
-| Real Chrome visual viewport tests & continuous resizing | **BLOCKED** | `DevToolsActivePort` missing at `User Data\DevToolsActivePort` |
+> **Honesty Notice:** All viewport audits below were performed using **headless Chromium browser emulation**, **NOT physical mobile/tablet hardware**. Real touch gestures, iOS Safari viewport chrome, and Android font scaling remain recommended for manual spot-checking.
 
 ---
 
-## 2. Implemented Responsive Breakpoints & Layout Behavior
+## 1. Official NOIRÉ Preview Verification (Playwright Read-Only)
 
-| Breakpoint Band | CSS Rule (`ui/theme.py`) | Expected Layout Behavior |
-|---|---|---|
-| **Large Desktop & Standard Desktop** (`>= 1200px`) | Max content width `1400px`, fluid horizontal padding `clamp(0.85rem, 3vw, 2.5rem)`, sidebar `235–270px` | Multi-column side-by-side panels, full editorial navigation sidebar, wide charts and comparison tables |
-| **Tablet Landscape & Portrait** (`810px – 1199.98px`) | `stHorizontalBlock` wraps cleanly; columns adapt to `flex: 1 1 calc(50% - 0.75rem); min-width: 240px;` | 2-column responsive grid, readable `clamp()` headings, no overlap |
-| **Mobile** (`<= 809.98px`) | Columns stack `flex: 1 1 100%`, sidebar drawer `min-width: 0; max-width: 82vw;`, tighter surface/hero padding | Single-column vertical stack, full-width touch buttons (`>= 44px`), scrollable tables/charts inside container (no page-level overflow) |
-| **Small Smartphone** (`<= 380px`) | `.block-container` padding `0.75rem 0.65rem 2rem` | Maximum usable width on `320px–375px` screens without clipped labels or overflowing inputs |
+- **URL inspected:** `https://noirei.framer.website/` (from official Framer marketplace template `noir-hotel`)
+- **Confirmed tokens:** `#0d0c0a`, `#16140f`, `#1a1813`, `#221f19`, `#f2ede4`, `#f7f3ec`, `#eee8dd`, `#c9c0b2`, `#a39c8f`, `#6b655a`, `#b9966a`, `#a6835a`, `#6e8b6a`, `#a65a4e`, radii `2px`/`999px`/`50%`, motion `--noire-ease: cubic-bezier(.22,1,.36,1)`, `--noire-t-micro: .22s`.
+- **Saved reference screenshots:** `reports/responsive_screenshots/noire_ref_desktop.png`, `noire_ref_mobile.png` (git-ignored).
 
 ---
 
-## 3. Mandatory 15-Viewport Verification Matrix
+## 2. Live Computed Typography Verification (`1440×900` Chromium)
 
-| Category | Viewport (W × H) | CSS Rule Applied | Real Browser Screenshot / Audit |
-|---|---|---|---|
-| **Mobile** | `320 × 568` | `<= 380px` & `<= 809.98px` (single column, `0.65rem` pad) | **Pending Manual Check** (Chrome DevTools unavailable) |
-| **Mobile** | `360 × 800` | `<= 380px` & `<= 809.98px` (single column) | **Pending Manual Check** |
-| **Mobile** | `375 × 812` | `<= 380px` & `<= 809.98px` (single column) | **Pending Manual Check** |
-| **Mobile** | `390 × 844` | `<= 809.98px` (single column, `0.85rem` pad) | **Pending Manual Check** |
-| **Mobile** | `412 × 915` | `<= 809.98px` (single column) | **Pending Manual Check** |
-| **Mobile** | `430 × 932` | `<= 809.98px` (single column) | **Pending Manual Check** |
-| **Tablet** | `768 × 1024` | `<= 809.98px` (single column stacked, roomy touch targets) | **Pending Manual Check** |
-| **Tablet** | `820 × 1180` | `810px – 1199.98px` (2-column wrap) | **Pending Manual Check** |
-| **Tablet** | `1024 × 768` | `810px – 1199.98px` (2-column wrap, landscape) | **Pending Manual Check** |
-| **Laptop** | `1280 × 720` | `>= 1200px` (desktop multi-column) | **Pending Manual Check** |
-| **Laptop** | `1366 × 768` | `>= 1200px` (desktop multi-column) | **Pending Manual Check** |
-| **Desktop** | `1440 × 900` | `>= 1200px` (`max-width: 1400px` centered) | **Pending Manual Check** |
-| **Desktop** | `1536 × 864` | `>= 1200px` (`max-width: 1400px` centered) | **Pending Manual Check** |
-| **Desktop** | `1920 × 1080` | `>= 1200px` (`max-width: 1400px` centered) | **Pending Manual Check** |
-| **Desktop** | `2560 × 1440` | `>= 1200px` (`max-width: 1400px` centered) | **Pending Manual Check** |
+- **Loaded webfonts in `document.fonts`:**
+  - `Inter:100 900:normal` & `Inter:100 900:italic`
+  - `IBM Plex Mono:400:normal`, `500:normal`, `600 700:normal`
+  - `Source Serif 4:700:italic`
+  - `Material Symbols Rounded:400:normal` *(all icons crisp — `«`, `»`, `▸`, `⌄`, `⊗`)*
+- **Verified computed roles:**
+  - `.brand-name` → `Source Serif 4`, **`34px`**, `700 italic`
+  - `h1.page-heading` → `Source Serif 4`, **`40px`** desktop (`30px` mobile), `700 italic`
+  - `.page-desc` → `Inter`, **`18px`** desktop (`16px` mobile), `400 italic`
+  - Sidebar nav buttons → `IBM Plex Mono`, **`18px`**, `600 normal` (`#B9966A` active)
+  - Status tags → `IBM Plex Mono`, **`16px`**, `500 normal`
+  - AI model names (`.model-name`, selection tags, dropdowns, `.rec-hero-winner`, chart labels) → `Inter`, **`700` bold**, `clamp(20px, ..., 22px)`
+- **Console errors:** `0`
 
 ---
 
-## 4. Manual Browser Verification Checklist
+## 3. Sequential 11-Viewport Matrix (Headless Chromium Emulation)
 
-1. Open `http://127.0.0.1:8501` in Chrome / Edge.
-2. Open DevTools (`F12`) → Toggle Device Toolbar (`Ctrl+Shift+M`).
-3. Verify zero horizontal page scrollbar (`document.documentElement.scrollWidth <= window.innerWidth`) at each of the 15 viewports and while dragging smoothly across `320px ↔ 1920px`.
-4. Confirm sidebar opens cleanly via Streamlit's hamburger button on `<= 809.98px`, overlays without clipping, and preserves active page after selecting a route.
-5. Check **both** `NOIRÉ Obsidian (Dark)` and `NOIRÉ Parchment (Light)` across all 6 pages (`Evaluate`, `Results`, `Compare`, `Datasets`, `Models`, `Settings`).
-6. Test all 4 font sizes (`14px`, `17px`, `20px`, `23px`) in `Settings → Appearance → Typography` and ensure zero clipped buttons, headers, tags, or Plotly chart labels.
-7. Optionally enable `chrome://inspect/#remote-debugging` if you want automated Browser Subagent screenshots captured and audited directly.
+| Category | Viewport | Overflow | Header Clip | Main Left | H1 Size | Desc Size | Status |
+|---|---|---|---|---:|---:|---:|---|
+| **Mobile** | `320 × 568` | `False` | `False` | `0px` | `30.0px` | `16.0px` | **PASS (emulation)** |
+| **Mobile** | `360 × 800` | `False` | `False` | `0px` | `30.0px` | `16.0px` | **PASS (emulation)** |
+| **Mobile** | `390 × 844` | `False` | `False` | `0px` | `30.0px` | `16.0px` | **PASS (emulation)** |
+| **Mobile** | `430 × 932` | `False` | `False` | `0px` | `30.4px` | `16.1px` | **PASS (emulation)** |
+| **Tablet** | `768 × 1024` | `False` | `False` | `0px` *(gutter fixed)* | `33.6px` | `16.7px` | **PASS (emulation)** |
+| **Tablet** | `1024 × 768` | `False` | `False` | `290px` | `36.0px` | `17.2px` | **PASS (emulation)** |
+| **Laptop** | `1280 × 720` | `False` | `False` | `290px` | `38.5px` | `17.7px` | **PASS (emulation)** |
+| **Laptop** | `1366 × 768` | `False` | `False` | `290px` | `39.3px` | `17.9px` | **PASS (emulation)** |
+| **Desktop** | `1440 × 900` | `False` | `False` | `290px` | `40.0px` | `18.0px` | **PASS (emulation)** |
+| **Desktop** | `1920 × 1080` | `False` | `False` | `290px` | `40.0px` | `18.0px` | **PASS (emulation)** |
+| **Desktop** | `2560 × 1440` | `False` | `False` | `290px` | `40.0px` | `18.0px` | **PASS (emulation)** |
+
+---
+
+## 4. Font-Size Presets & Light/Dark Theme Checks
+
+| Preset | H1 @ `1440px` | Desc @ `1440px` | Overflow | Status |
+|---|---:|---:|---|---|
+| `Small` | `35.0px` | `16.0px` | `False` | **PASS** |
+| `Normal (Default)` | `40.0px` | `18.0px` | `False` | **PASS** |
+| `Large` | `45.0px` | `20.0px` | `False` | **PASS** |
+| `Extra Large` | `50.0px` | `22.0px` | `False` | **PASS** |
+
+- **Light Mode (`NOIRÉ Parchment`):** Verified persisted across navigation (`Evaluate` bg `rgb(242, 237, 228)`, `overflow=False`, `clip=False`). Known limitation: `st.dataframe` canvas & BaseWeb select outer borders inherit `.streamlit/config.toml` `base = "dark"`.
+- **Mobile pages verified (`390×844`):** `Evaluate`, `Models`, `Settings` (`overflow=False`, `clip=False`, `mainLeft=0px`). Earlier full 6-page mobile sweep (`Results`, `Compare`, `Datasets`, `Evaluate`, `Models`, `Settings`) also passed `overflow=False`.
+- **Saved local screenshots (git-ignored):** `reports/responsive_screenshots/three_fonts/` (`dark_eval_1440x900.png`, `dark_eval_768x1024.png`, `dark_eval_390x844.png`, `final_dark_settings_typography.png`, `final_light_eval_1440x900.png`, etc.).
+
+## 5. Automated Test Results
+
+- **`compileall` + full `pytest -v` (3-font system):** **`126 passed in 113.84s`** (`0` failed, `0` skipped).
+- **Post-adjustment targeted suite (`Inter Bold 700` model names + icon rule):** **`pytest tests/test_noire_responsive.py tests/test_typography.py -v` → `10 passed in 38.79s`**.
+- **Production `requirements.txt`:** Untouched — Playwright/Chromium remain strictly isolated in `.venv-playwright/`.

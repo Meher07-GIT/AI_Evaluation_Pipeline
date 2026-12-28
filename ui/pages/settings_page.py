@@ -26,6 +26,7 @@ from ui.theme import (
     render_header,
     save_ui_preferences,
     set_active_font_size,
+    set_active_theme_name,
     status_tag,
 )
 
@@ -99,18 +100,19 @@ def render() -> None:
     # Appearance
     st.markdown('<h2 class="sub-heading">Appearance</h2>', unsafe_allow_html=True)
     current_theme = get_active_theme_name()
-    picked = st.radio(
+    st.session_state["settings_theme_radio"] = current_theme
+
+    def _on_settings_theme_change() -> None:
+        set_active_theme_name(st.session_state["settings_theme_radio"])
+
+    st.radio(
         "Theme",
         options=["dark", "light"],
-        index=0 if current_theme == "dark" else 1,
         format_func=lambda v: "NOIRÉ Obsidian (Dark)" if v == "dark" else "NOIRÉ Parchment (Light)",
         horizontal=True,
         key="settings_theme_radio",
+        on_change=_on_settings_theme_change,
     )
-    if picked != current_theme:
-        st.session_state.theme_mode = picked
-        save_ui_preferences(theme_mode=picked)
-        st.rerun()
 
     # Typography (Global adjustable font size — persisted locally)
     st.markdown('<h3 style="margin:1.1rem 0 0.4rem 0;">Typography</h3>', unsafe_allow_html=True)
@@ -165,8 +167,11 @@ def render() -> None:
     st.markdown(
         f'<div class="surface">'
         f'<span class="muted">Live typography preview ({FONT_SIZE_LABELS[cur_px]})</span>'
-        f'<div style="font-size:{sc["h2"]}px;font-weight:700;margin:0.35rem 0 0.25rem 0;">Section Heading Sample</div>'
-        f'<div style="font-size:{sc["base"]}px;line-height:1.55;">'
+        f'<div style="font-family:&quot;Source Serif 4&quot;,Cambria,serif;font-style:italic;font-weight:700;font-size:{sc["h2"]}px;margin:0.35rem 0 0.25rem 0;">Heading sample (Source Serif 4 Bold Italic)</div>'
+        f'<div style="font-family:&quot;Inter&quot;,sans-serif;font-weight:700;font-size:{sc["model_name"]}px;margin:0.2rem 0 0.15rem 0;">Gemini 3.8 Flash (Inter Bold — Model Name)</div>'
+        f'<div style="font-family:&quot;IBM Plex Mono&quot;,monospace;font-size:{sc["num"]}px;margin:0.1rem 0 0.3rem 0;">gemini-3.8-flash • 0.84 s • 94.2% (IBM Plex Mono)</div>'
+        f'<div style="font-family:&quot;Inter&quot;,sans-serif;font-style:italic;font-size:{sc["caption"]}px;margin-bottom:0.25rem;">Supporting explanation and helper text (Inter Italic).</div>'
+        f'<div style="font-size:{sc["base"]}px;font-weight:400;line-height:1.55;">'
         f'Readable body text scales immediately across navigation, inputs, answers, tables, and charts without restarting.'
         f'</div>'
         f'<div class="muted" style="margin-top:0.35rem;">Caption text ({sc["caption"]}px) • Tables ({sc["table"]}px) • Chart labels ({sc["chart_label"]}px)</div>'

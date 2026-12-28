@@ -350,3 +350,15 @@ Measured locally on this Windows 11 machine inside `.venv` using `psutil`:
 - **Full Pytest Suite:** `125 passed, 1 failed in 103.04s` (single assertion mismatch expecting raw keys `["dark", "light"]` instead of formatted `AppTest` radio labels `["NOIRÉ Obsidian (Dark)", "NOIRÉ Parchment (Light)"]`).
 - **Targeted Re-run (`tests/test_noire_responsive.py`):** **`6 passed in 16.70s`** → **`126/126`** tests passing with zero regressions against baseline (`120 passed`).
 - **Blocked:** Live Chrome visual audit & 15-viewport screenshots (`DevToolsActivePort` missing). See `RESPONSIVE_TEST_REPORT.md` for full matrix and manual checklist.
+
+
+---
+
+## 15. Playwright Responsive Verification & Custom 3-Font Typography (2026-12-28)
+
+- **Git:** Local repo initialized on `main` (`e795be6` — 82 files, zero `.env`/`.db`/`.venv`/backups). All typography & Playwright fixes live on branch `feat/noire-responsive-ui`. Nothing pushed, merged, or deployed.
+- **Dev Tooling:** Playwright `1.66.1` + Chrome Headless Shell `161.0.8219.4` installed strictly in git-ignored `.venv-playwright/` (`requirements.txt` untouched).
+- **Typography System:** Bundled 6 SIL OFL 1.1 `.woff2` files locally in `assets/fonts/` (`Source Serif 4 Bold Italic`, `IBM Plex Mono`, `Inter` + `Inter Italic`), with **Inter Bold `700` (`22px` desktop / `20px` mobile)** for AI model names across cards, tags, dropdowns, recommendations, and chart labels.
+- **Automated Tests:** Full `pytest -v` → **`126 passed in 113.84s`**; targeted re-run after Inter Bold model-name tweak → **`10 passed in 38.79s`**.
+- **Playwright Emulation Audit (not physical mobile hardware):** All 11 viewports (`320×568` → `2560×1440`), 4 font presets, `NOIRÉ Obsidian (Dark)` & `NOIRÉ Parchment (Light)` persistence, and `Material Symbols Rounded` icons passed (`ovf=False`, `clip=False`, `mainL=0` at `320–768px`, `console_errors=0`).
+- **Known Limitation:** `st.dataframe` canvas & BaseWeb select outer borders inherit `.streamlit/config.toml` `base = "dark"` in Light Mode.

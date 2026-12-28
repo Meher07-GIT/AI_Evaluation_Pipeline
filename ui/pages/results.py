@@ -237,7 +237,7 @@ def render() -> None:
     st.markdown('<h2 class="sub-heading">Evaluation summary</h2>', unsafe_allow_html=True)
     st.markdown(
         f'<div class="surface">'
-        f'<strong style="font-size:20px;">{html.escape(str(run_meta["run_name"]))}</strong> {status_tag(st_lbl, st_tone)}<br/>'
+        f'<div class="model-name">{html.escape(str(run_meta["run_name"]))}</div> {status_tag(st_lbl, st_tone)}<br/>'
         f'<span class="muted">Dataset: {html.escape(str(run_meta.get("dataset_name") or "Custom question"))} | '
         f'Date: {str(run_meta.get("started_at") or "")[:10]}</span><br/><br/>'
         f'Models tested: <span class="num">{n_models}</span> | '
@@ -402,8 +402,8 @@ def render() -> None:
         info = parsed_map[rid]
         with cols[idx % len(cols)]:
             st.markdown(
-                f'<div class="surface">{provider_tag(str(r["provider"]))} {verification_tag(info["status"])}<br/>'
-                f'<strong style="font-size:18px;">{html.escape(str(r["model_display_name"]))}</strong></div>',
+                f'<div class="surface">{provider_tag(str(r["provider"]))} {verification_tag(info["status"])}'
+                f'<div class="model-name">{html.escape(str(r["model_display_name"]))}</div></div>',
                 unsafe_allow_html=True,
             )
             if str(r["status"]).lower() == "incomplete_generation":

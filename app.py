@@ -12,6 +12,7 @@ from ui.theme import (
     get_repository,
     init_session_state,
     inject_theme_css,
+    set_active_theme_name,
 )
 
 st.set_page_config(
@@ -60,19 +61,18 @@ def main() -> None:
 
         st.divider()
         theme_now = get_active_theme_name()
-        next_theme = st.selectbox(
+        st.session_state["sidebar_theme_select"] = theme_now
+
+        def _on_sidebar_theme_change() -> None:
+            set_active_theme_name(st.session_state["sidebar_theme_select"])
+
+        st.selectbox(
             "Appearance",
             options=["dark", "light"],
-            index=0 if theme_now == "dark" else 1,
-            format_func=lambda v: "NOIRÉ Obsidian (Dark)" if v == "dark" else "NOIRÉ Parchment (Light)",
+            format_func=lambda v: "Obsidian (Dark)" if v == "dark" else "Parchment (Light)",
             key="sidebar_theme_select",
+            on_change=_on_sidebar_theme_change,
         )
-        if next_theme != theme_now:
-            from ui.theme import save_ui_preferences
-
-            st.session_state.theme_mode = next_theme
-            save_ui_preferences(theme_mode=next_theme)
-            st.rerun()
 
     SECTIONS[st.session_state.active_page]()
 

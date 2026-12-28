@@ -469,8 +469,8 @@ def _render_verification_bundle(bundle: Dict[str, Any]) -> None:
         with cols[idx % len(cols)]:
             st.markdown(
                 f'<div class="surface">'
-                f'{provider_tag(m["provider"])} {verification_tag(ver.verification_status)}<br/>'
-                f'<strong style="font-size:18px;">{html.escape(m["display_name"])}</strong>'
+                f'{provider_tag(m["provider"])} {verification_tag(ver.verification_status)}'
+                f'<div class="model-name">{html.escape(m["display_name"])}</div>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
