@@ -19,7 +19,7 @@ SCAN_EXTENSIONS = {".py", ".md", ".toml", ".json", ".ipynb", ".bat", ".example"}
 def test_no_hardcoded_api_keys_in_repo():
     offenders = []
     for path in ROOT.rglob("*"):
-        if any(part in {".venv", ".git", "__pycache__", ".pytest_cache"} for part in path.parts):
+        if any(part in {".venv", ".venv-playwright", ".git", "__pycache__", ".pytest_cache", "reports"} for part in path.parts):
             continue
         if not path.is_file() or path.suffix not in SCAN_EXTENSIONS:
             continue
@@ -67,3 +67,73 @@ def test_database_schema_has_no_api_key_column():
     schema_txt = (ROOT / "database" / "schema.py").read_text(encoding="utf-8").lower()
     assert "api_key" not in schema_txt
     assert "secret" not in schema_txt or "security rule" in schema_txt
+
+
+def test_no_playwright_in_production_requirements():
+    req_txt = (ROOT / "requirements.txt").read_text(encoding="utf-8").lower()
+    assert "playwright" not in req_txt
+    assert "chromium" not in req_txt
+    assert "selenium" not in req_txt
+
+
+def test_csv_formula_injection_neutralized():
+    from config import sanitize_csv_cell
+    from datasets.manager import records_to_csv_bytes
+
+    assert sanitize_csv_cell("=CMD|'/C calc'!A0").startswith("'")
+    assert sanitize_csv_cell("+1+1").startswith("'")
+    assert sanitize_csv_cell("@SUM(A1:A2)").startswith("'")
+    assert sanitize_csv_cell("Normal text") == "Normal text"
+
+    out = records_to_csv_bytes(
+        [
+            {
+                "question_id": "S1",
+                "category": "Mathematics",
+                "prompt": "=1+1",
+                "expected_answer": "@SUM(1,2)",
+                "evaluation_method": "exact_match",
+                "difficulty": "easy",
+            }
+        ]
+    ).decode("utf-8")
+    assert "'=1+1" in out
+    assert "'@SUM(1,2)" in out
+
+
+def test_csv_and_json_upload_size_and_row_limits():
+    import pytest
+    from config import MAX_DATASET_ROWS, MAX_UPLOAD_FILE_BYTES
+    from datasets.manager import DatasetValidationError, parse_csv_bytes, parse_json_bytes
+
+    with pytest.raises(DatasetValidationError, match="limit"):
+        parse_csv_bytes(b"a" * (MAX_UPLOAD_FILE_BYTES + 1))
+
+    with pytest.raises(DatasetValidationError, match="limit"):
+        parse_json_bytes(b"[" + b" " * MAX_UPLOAD_FILE_BYTES + b"]")
+
+    too_many_rows = "question_id,category,prompt,expected_answer,evaluation_method,difficulty\n" + "\n".join(
+        f"Q{i},Mathematics,1+1,2,exact_match,easy" for i in range(MAX_DATASET_ROWS + 2)
+    )
+    with pytest.raises(DatasetValidationError, match=str(MAX_DATASET_ROWS)):
+        parse_csv_bytes(too_many_rows.encode("utf-8"))
+
+
+def test_public_cloud_mode_disables_ollama_and_admin_ops(monkeypatch):
+    from unittest.mock import patch
+    from streamlit.testing.v1 import AppTest
+
+    monkeypatch.setenv("PUBLIC_DEMO_MODE", "true")
+    app_path = str(ROOT / "app.py")
+
+    with patch("ui.pages.evaluate.inspect_ollama_server") as p_eval, patch(
+        "ui.pages.models_page.inspect_ollama_server"
+    ) as p_mod, patch("ui.pages.settings_page.inspect_ollama_server") as p_set:
+        at = AppTest.from_file(app_path, default_timeout=20)
+        for page in ("Evaluate", "Models", "Settings"):
+            at.session_state["active_page"] = page
+            at.run()
+            assert not at.exception
+        assert p_eval.call_count == 0
+        assert p_mod.call_count == 0
+        assert p_set.call_count == 0

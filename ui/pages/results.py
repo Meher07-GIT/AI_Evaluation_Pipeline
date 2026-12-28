@@ -448,10 +448,12 @@ def render() -> None:
         conc_lines.append(f"{inc_tot} response(s) hit token limits (Incomplete Generation) and {fail_tot} request(s) failed.")
     if unv_tot:
         conc_lines.append(f"{unv_tot} answer(s) remain unverified. Consider adding reference answers or supporting documents next.")
-    st.markdown(f'<div class="surface surface-accent">{" ".join(conc_lines)}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="surface surface-accent">{html.escape(" ".join(conc_lines))}</div>', unsafe_allow_html=True)
 
     # Collapsed Advanced Details & Actions
     with st.expander("Advanced details, exports, and run management", expanded=False):
+        from config import is_public_demo_mode
+
         st.caption(f"Evaluator version: v{run_meta.get('eval_version')} | Ranking formula: {rec.formula_text}")
         for lim in rec.limitations:
             st.caption(f"Limitation: {lim}")
@@ -459,11 +461,14 @@ def render() -> None:
         e1.download_button("Export CSV", data=repo.export_run_csv_bytes(selected_id), file_name=f"run_{selected_id}.csv", mime="text/csv", width="stretch")
         e2.download_button("Export JSON", data=repo.export_run_json_bytes(selected_id), file_name=f"run_{selected_id}.json", mime="application/json", width="stretch")
         with e3:
-            chk = st.checkbox("Confirm permanently deleting this run", key=f"res_del_{selected_id}")
-            if st.button("Delete run", disabled=not chk):
-                repo.delete_run(selected_id)
-                st.success("Run deleted.")
-                st.rerun()
+            if is_public_demo_mode():
+                st.caption("Deletion disabled in public cloud mode.")
+            else:
+                chk = st.checkbox("Confirm permanently deleting this run", key=f"res_del_{selected_id}")
+                if st.button("Delete run", disabled=not chk):
+                    repo.delete_run(selected_id)
+                    st.success("Run deleted.")
+                    st.rerun()
 
     with st.expander("Import Google Colab JSON or backup", expanded=False):
         up_json = st.file_uploader("Upload exported JSON file", type=["json"], key="res_colab_upload")

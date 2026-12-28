@@ -1,44 +1,51 @@
-# AI Evaluation Pipeline — Final Phase 08 Test Report
+# Final Test & Release Verification Report — Phase 08
 
-**Version:** `3.0.0` (Evaluator `v3.1.0`)  
 **Date:** 2026-12-28  
-**Environment:** Windows 11 • Python `3.14.3` (`.venv`, `70` packages, `0` heavy libs/extra provider SDKs) • Ollama `0.40.26` (`qwen2.5-coder:3b`)
+**Branch:** `feat/noire-responsive-ui` *(baseline `main` @ `e795be6`)*  
+**Runtime:** Windows 11 • Python `3.14.3` • Streamlit `1.69.0` • Pytest `9.2.0` • Playwright `1.66.1` (isolated `.venv-playwright/` only)
 
 ---
 
-## 1. Executive Test Summary
+## 1. Automated Verification Summary
 
-| Check | Executed | Passed | Failed | Type | Result |
-|---|---:|---:|---:|---|---|
-| Complete Pytest regression suite (`tests/`) | 120 | 120 | 0 | Unit, Integration, Verification, Security, UI `AppTest`, Cloud-without-Ollama | **PASS** (`101.59s`) |
-| `pip check` dependency consistency | 1 | 1 | 0 | Dependency check | **PASS** (`No broken requirements found.`) |
-| Heavy / extra SDK check | 1 | 1 | 0 | Lightweight check | **PASS** (`0` forbidden/extra SDKs) |
-| Repository credential exposure scan | 1 | 1 | 0 | Security scan | **PASS** (`0` real credentials; 3 hits are fake redaction fixtures in `tests/`) |
-| Live local Ollama verification (`40 + 56` → `96`) | 1 | 1 | 0 | Live local | **PASS** (`6.40s`, `Verified Correct`, auto-unloaded) |
-| Cloud deployment simulation (no Ollama, no keys) | 6 pages | 6 | 0 | `AppTest` | **PASS** (zero crashes, zero mock fallback) |
-| `U01–U04` auto-math & `R01–R02` wrong-ref tests | 6 | 6 | 0 | Automated regression | **PASS** |
-| Physical `AI_Evaluation_Test_Dataset.docx` batch | 0 | — | — | Live DOCX | **NOT RUN** (file not present in workspace folder; tested via exact synthetic fixtures) |
-| Live Gemini / Groq cloud API calls | 0 | — | — | Live cloud | **NOT RUN** (no API keys configured in `.env`) |
-| Automated Chrome screenshot / zoom verification | 0 | — | — | Browser UI | **BLOCKED** (`DevToolsActivePort` missing) |
+| Suite / Check | Result | Notes |
+|---|---|---|
+| Syntax compilation (`compileall`) | **PASS** (`exit 0`) | All modules in `app.py`, `config.py`, `ui/`, `providers/`, `evaluation/`, `datasets/`, `database/`, `tests/` |
+| Full Pytest suite (`pytest -v`) | **PASS — `130 passed in 97.42s`** | `0` failed, `0` skipped (baseline was `112` → `120` → `126` → **`130`**) |
+| New security regression tests | **PASS — `4/4`** | `test_no_playwright_in_production_requirements`, `test_csv_formula_injection_neutralized`, `test_csv_and_json_upload_size_and_row_limits`, `test_public_cloud_mode_disables_ollama_and_admin_ops` |
+| Dependency hygiene (`pip check`) | **PASS** | `No broken requirements found.` (`70` packages; zero Playwright/Docker/Node/PyTorch/TensorFlow) |
+| Static & Git history secret scan | **PASS** | `0` real API keys in source or `git log -p --all` (only 3 fake test fixtures) |
+| Headless Chromium audit (`console_errors=0`) | **PASS (emulation)** | All 7 local `.woff2` fonts loaded; 11 viewports (`320×568`–`2560×1440`), 4 font presets, Dark/Light persistence, `mainLeft=0` (`<=768px`), upright `Source Serif 4 Bold` (`24px`/`21px`) model pills verified |
 
 ---
 
-## 2. Phase 08 Acceptance Fixes Verified
+## 2. Actual Measured Resource & Database Performance
 
-1. **Unified single source of truth** (`evaluation/summary.py`): `Results`, `Compare`, all Plotly charts, and `recommend_models()` now consume the exact same `classify_row_status()` and `build_canonical_model_summary()`.
-2. **All classifications separated:** `Verified Correct`, `Verified Incorrect`, `Reference Match`, `Partial Match`, `Unverified`, `Incomplete Generation`, and `Request Failed` appear distinctly across tables and the stacked `Answer Distribution` chart.
-3. **Fair common-question verified accuracy:** `compute_common_verified_qids()` computes the intersection of independently verified questions across all compared models and displays exact denominators (`e.g. 1/1 common`) alongside verification coverage.
-4. **Priority Index separated from Accuracy:** Renamed `Weighted Score` → `Priority Index (0-100)` with explicit notice that 100/100 does **not** mean 100% overall model accuracy.
-5. **Percentage chart axes clamped strictly to `0–100`:** Applied to `verified_accuracy_hbar`, `completion_rate_hbar`, `category_grouped_bar`, and `historical_trend_line` with `cliponaxis=False`.
-6. **Readability & contrast polish:** Boosted muted label contrast (`#4A3E42` light / `#DDD0D5` dark), enlarged dataframe cell fonts (`div[data-testid="stDataFrame"] *`), laid out Use-Case cards in a wider 2×2 grid so text never truncates, and added `overflow-wrap: anywhere`.
-7. **Database preservation:** `database/evaluations.db` was **never deleted or altered**. *(Honest note: the workspace DB currently reports `runs=0, models=0, datasets=1 (36 questions)`; the user's earlier 6-question evaluation was not inside this path.)*
+| Metric | Measured Value |
+|---|---|
+| Host environment | `8` logical CPUs • `15.79 GB` RAM (`7.36 GB` available during measurement) |
+| Python core + dataset + SQLite RSS | **`88.1 MB`** |
+| Sample dataset load (`36` questions JSON) | **`5.17 ms`** |
+| SQLite database size (`database/evaluations.db`) | **`104.0 KB`** |
+| SQLite `integrity_check` | **`OK`** (`0` FK violations, **`7.21 ms`**) |
+| `list_runs` + `list_datasets` query time | **`11.40 ms`** |
+| Current local DB contents | `datasets = 1`, `test_questions = 36`, `evaluation_runs = 0`, `models = 0`, `ai_responses = 0` |
 
 ---
 
-## 3. Honest Recommendation
+## 3. Defects Caught & Fixed During Phase 08
 
-- **Local Windows Use:** **GO** — All `120/120` automated checks, security scans, dependency checks, and live local Ollama inference pass cleanly.
-- **Public Cloud Deployment:** **CONDITIONAL / NO-GO for Live Cloud Benchmark Claims** until:
-  1. The project owner configures and validates `GEMINI_API_KEY` (and optional `GROQ_API_KEY`) securely in deployment secrets or keeps `PUBLIC_DEMO_MODE=true` (zero shared keys).
-  2. The user completes one visual browser pass across desktop/laptop/mobile widths (`1920×1080`, `1366×768`, `390×844`) and all 4 font sizes (`14px`–`23px`).
-  3. The physical `AI_Evaluation_Test_Dataset.docx` remaining batch is executed once API quota is provided.
+1. **`results.py:471` infinite rerun loop (Critical):** Unindented `st.rerun()` ran unconditionally on every populated `Results` render — fixed indentation and confirmed `130/130` pass.
+2. **CSV formula injection & `IF-05` roundtrip:** Added `sanitize_csv_cell()` / `sanitize_dataframe_for_csv()` using positional `iloc` (handles duplicate columns safely) while preserving signed numeric literals and plain Markdown bullets (`- Practice ...`).
+3. **Public cloud SSRF & admin exposure:** Disabled local Ollama URL overrides/probing, DB restore, run deletion, and global error logs under `PUBLIC_DEMO_MODE = "true"`; capped prompt (`8000` chars) and batch size (`10` questions).
+4. **XSS escaping:** Added `html.escape()` around `current_url` (`settings_page.py`) and `conc_lines` (`results.py`).
+
+---
+
+## 4. Items Not Executed / Honestly Blocked
+
+- **Live cloud API calls (`GEMINI_API_KEY`, `GROQ_API_KEY`):** **NOT RUN** — keys are blank in `.env`.
+- **Actual `AI_Evaluation_Test_Dataset.docx` file:** **NOT FOUND** in `d:\AI EVALUATION PIPELINE`. The 24-question structure (14 correct refs, 8 empty refs, 2 wrong math refs) is verified deterministically via `tests/test_critical_repair.py::test_24_question_docx_import_empty_refs_and_two_wrong_math_refs`.
+- **Physical mobile/tablet hardware:** **NOT TESTED** — responsive verification used headless Chromium emulation.
+- **Online CVE vulnerability scan (`pip-audit`):** **NOT RUN** (not installed in `.venv`).
+- **GitHub push & Streamlit Cloud live deployment:** **PAUSED AT APPROVAL CHECKPOINT** (awaiting user approval).

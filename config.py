@@ -293,6 +293,46 @@ VALID_DIFFICULTIES: List[str] = ["easy", "medium", "hard"]
 
 MAX_UPLOAD_FILE_BYTES: int = 5 * 1024 * 1024
 MAX_DOCX_UNCOMPRESSED_BYTES: int = 20 * 1024 * 1024
+MAX_DATASET_ROWS: int = 500
+MAX_PROMPT_CHARS: int = 8000
+PUBLIC_MAX_BATCH_QUESTIONS: int = 10
+
+
+_SIGNED_NUMBER_RE = re.compile(r"^[+-]\d+(?:\.\d+)?$")
+_MD_BULLET_RE = re.compile(r"^-\s+[A-Za-z]")
+
+
+def sanitize_csv_cell(value: object) -> object:
+    """Neutralize CSV formula injection (Excel/Sheets/Calc) for untrusted string cells.
+
+    Preserves legitimate signed numeric literals (e.g. '-5', '+3.14') and plain Markdown
+    bullet lines (e.g. '- Practice ...') that do not contain formula syntax.
+    """
+    if not isinstance(value, str) or not value:
+        return value
+    first = value[0]
+    if first in ("=", "@", "\t", "\r"):
+        return "'" + value
+    if first in ("+", "-"):
+        if _SIGNED_NUMBER_RE.match(value.strip()):
+            return value
+        if first == "-" and _MD_BULLET_RE.match(value) and not any(ch in value.splitlines()[0] for ch in ("=", "|", "(")):
+            return value
+        return "'" + value
+    return value
+
+
+def sanitize_dataframe_for_csv(df: "object") -> "object":
+    """Return a copy of a DataFrame with string cells protected from formula injection.
+
+    Uses positional indexing so duplicate column names cannot return a 2D frame or stall.
+    """
+    copy = df.copy()
+    for i in range(copy.shape[1]):
+        col = copy.iloc[:, i]
+        if col.dtype == object or str(col.dtype).startswith("str"):
+            copy.iloc[:, i] = [sanitize_csv_cell(v) for v in col.tolist()]
+    return copy
 
 
 def _env_float(name: str, default: float) -> float:

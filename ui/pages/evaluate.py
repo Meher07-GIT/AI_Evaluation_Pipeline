@@ -12,7 +12,15 @@ from typing import Any, Dict, List, Optional, Tuple
 import pandas as pd
 import streamlit as st
 
-from config import EVAL_METHOD_VERSION, FREE_TIER_MODELS, get_api_key, get_ollama_base_url
+from config import (
+    EVAL_METHOD_VERSION,
+    FREE_TIER_MODELS,
+    MAX_PROMPT_CHARS,
+    PUBLIC_MAX_BATCH_QUESTIONS,
+    get_api_key,
+    get_ollama_base_url,
+    is_public_demo_mode,
+)
 from datasets.docx_parser import DocxSecurityError, parse_docx_as_document
 from evaluation.arithmetic import format_clean_number, solve_math_question, verify_reference_answer
 from evaluation.explain import resolve_effective_method
@@ -70,11 +78,21 @@ def _discover_active_models(*, force_refresh: bool = False) -> Tuple[Dict[str, D
                 "group": "Cloud Models — Gemini",
             }
 
-    # Local Models — Ollama (strictly dynamic GET /api/tags & /api/ps)
+    # Local Models — Ollama (strictly dynamic GET /api/tags & /api/ps; disabled in public cloud mode)
     ollama_url = get_ollama_base_url(session_overrides=overrides)
-    if force_refresh or "ollama_status_cache" not in st.session_state:
-        st.session_state["ollama_status_cache"] = inspect_ollama_server(ollama_url, timeout=2.5)
-    ollama_st = st.session_state["ollama_status_cache"]
+    if is_public_demo_mode():
+        from providers.ollama_provider import OllamaServerStatus
+
+        ollama_st = OllamaServerStatus(
+            base_url=ollama_url,
+            reachable=False,
+            installed_models=[],
+            error_message="Local Ollama is disabled in public cloud mode.",
+        )
+    else:
+        if force_refresh or "ollama_status_cache" not in st.session_state:
+            st.session_state["ollama_status_cache"] = inspect_ollama_server(ollama_url, timeout=2.5)
+        ollama_st = st.session_state["ollama_status_cache"]
     if ollama_st.reachable:
         for m in ollama_st.installed_models:
             tag = " • Loaded" if m.is_loaded else ""
@@ -587,6 +605,7 @@ def _render_quick_mode(catalog: Dict[str, Dict[str, Any]], meta: Dict[str, Any])
         "Question",
         placeholder="Example: 23 + 65   or   What is 20% of 150?   or   Explain how SQL indexes work.",
         height=105,
+        max_chars=MAX_PROMPT_CHARS,
         key="qe_question",
     )
     expected = st.text_input(
@@ -709,8 +728,12 @@ def _render_dataset_mode(catalog: Dict[str, Dict[str, Any]], meta: Dict[str, Any
     if specific_qids:
         selected_qs = [q for q in filtered if q["question_id"] in specific_qids]
     else:
-        max_n = st.number_input("Number of questions to evaluate", 1, max(1, len(filtered)), min(5, len(filtered)), key="de_n")
+        max_cap = min(len(filtered), PUBLIC_MAX_BATCH_QUESTIONS) if is_public_demo_mode() else len(filtered)
+        max_n = st.number_input("Number of questions to evaluate", 1, max(1, max_cap), min(5, max_cap), key="de_n")
         selected_qs = filtered[: int(max_n)]
+    if is_public_demo_mode() and len(selected_qs) > PUBLIC_MAX_BATCH_QUESTIONS:
+        st.warning(f"Public cloud mode limits each batch run to {PUBLIC_MAX_BATCH_QUESTIONS} questions.")
+        selected_qs = selected_qs[:PUBLIC_MAX_BATCH_QUESTIONS]
     run_name = st.text_input("Run name", value=f"{repo.get_dataset(ds_id)['name']} ({len(selected_qs)}Q)", key="de_run_name")
     params_cfg = _render_advanced_settings()
 

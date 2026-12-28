@@ -5,13 +5,22 @@ No Demo/Mock mode toggle or simulated response switches appear in this interface
 
 from __future__ import annotations
 
+import html
 import json
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 
-from config import DEFAULT_OLLAMA_BASE_URL, PROJECT_ROOT, get_api_key, get_ollama_base_url, is_public_demo_mode, mask_key
+from config import (
+    DEFAULT_OLLAMA_BASE_URL,
+    PROJECT_ROOT,
+    get_api_key,
+    get_ollama_base_url,
+    is_public_demo_mode,
+    mask_key,
+    sanitize_dataframe_for_csv,
+)
 from providers.factory import create_provider
 from providers.ollama_provider import inspect_ollama_server
 from ui.theme import (
@@ -79,23 +88,26 @@ def render() -> None:
 
     # Ollama endpoint
     st.markdown('<h2 class="sub-heading">Local Models — Ollama Endpoint</h2>', unsafe_allow_html=True)
-    current_url = get_ollama_base_url(session_overrides=overrides)
-    ollama_st = inspect_ollama_server(current_url, timeout=2.5)
-    st.markdown(
-        f"{provider_tag('ollama')} "
-        f"{status_tag('Connected' if ollama_st.reachable else 'Unavailable', 'ok' if ollama_st.reachable else 'err')} "
-        f'<span class="muted">{len(ollama_st.installed_models)} installed model(s) at <code>{current_url}</code></span>',
-        unsafe_allow_html=True,
-    )
-    with st.form("settings_ollama_form"):
-        new_url = st.text_input("Ollama server URL", value=current_url, help=f"Default: {DEFAULT_OLLAMA_BASE_URL}")
-        save_url = st.form_submit_button("Save & check Ollama endpoint")
-    if save_url:
-        updated = dict(overrides)
-        updated["OLLAMA_BASE_URL"] = new_url.strip() or DEFAULT_OLLAMA_BASE_URL
-        st.session_state.session_overrides = updated
-        st.session_state.pop("ollama_status_cache", None)
-        st.rerun()
+    if is_public_demo_mode():
+        st.info("Local Ollama endpoint configuration is disabled in public cloud mode to prevent internal network requests.")
+    else:
+        current_url = get_ollama_base_url(session_overrides=overrides)
+        ollama_st = inspect_ollama_server(current_url, timeout=2.5)
+        st.markdown(
+            f"{provider_tag('ollama')} "
+            f"{status_tag('Connected' if ollama_st.reachable else 'Unavailable', 'ok' if ollama_st.reachable else 'err')} "
+            f'<span class="muted">{len(ollama_st.installed_models)} installed model(s) at <code>{html.escape(current_url)}</code></span>',
+            unsafe_allow_html=True,
+        )
+        with st.form("settings_ollama_form"):
+            new_url = st.text_input("Ollama server URL", value=current_url, help=f"Default: {DEFAULT_OLLAMA_BASE_URL}")
+            save_url = st.form_submit_button("Save & check Ollama endpoint")
+        if save_url:
+            updated = dict(overrides)
+            updated["OLLAMA_BASE_URL"] = new_url.strip() or DEFAULT_OLLAMA_BASE_URL
+            st.session_state.session_overrides = updated
+            st.session_state.pop("ollama_status_cache", None)
+            st.rerun()
 
     # Appearance
     st.markdown('<h2 class="sub-heading">Appearance</h2>', unsafe_allow_html=True)
@@ -219,33 +231,39 @@ def render() -> None:
                 mime="application/json",
                 width="stretch",
             )
-        restore_file = st.file_uploader("Restore from JSON backup", type=["json"], key="set_restore")
-        if restore_file is not None and st.button("Restore backup"):
-            try:
-                payload = json.loads(restore_file.getvalue().decode("utf-8-sig"))
-                ids = repo.import_full_backup_payload(payload)
-                st.success(f"Restored {len(ids)} run(s) non-destructively.")
-            except Exception as exc:
-                st.error(f"Restore failed: {exc}")
+        if is_public_demo_mode():
+            st.info("Database restore and administrative modifications are disabled in public cloud mode.")
+        else:
+            restore_file = st.file_uploader("Restore from JSON backup", type=["json"], key="set_restore")
+            if restore_file is not None and st.button("Restore backup"):
+                try:
+                    payload = json.loads(restore_file.getvalue().decode("utf-8-sig"))
+                    ids = repo.import_full_backup_payload(payload)
+                    st.success(f"Restored {len(ids)} run(s) non-destructively.")
+                except Exception as exc:
+                    st.error(f"Restore failed: {exc}")
 
     with st.expander("Technical diagnostics (redacted error logs)", expanded=False):
-        errs = repo.list_errors(limit=100)
-        if not errs:
-            st.caption("No errors logged.")
+        if is_public_demo_mode():
+            st.info("Global error logs are restricted in public cloud mode.")
         else:
-            err_df = pd.DataFrame(errs)[["created_at", "provider", "model_id", "question_id", "error_type", "message_redacted"]]
-            st.dataframe(err_df, width="stretch", hide_index=True)
-            e1, e2 = st.columns([1.3, 2.7])
-            e1.download_button(
-                "Export logs CSV",
-                data=err_df.to_csv(index=False).encode("utf-8"),
-                file_name="error_logs_redacted.csv",
-                mime="text/csv",
-                width="stretch",
-            )
-            with e2:
-                chk = st.checkbox("Confirm clearing all error logs", key="set_clear_errs_chk")
-                if st.button("Clear error logs", disabled=not chk):
-                    deleted = repo.clear_errors()
-                    st.success(f"Cleared {deleted} error log record(s).")
-                    st.rerun()
+            errs = repo.list_errors(limit=100)
+            if not errs:
+                st.caption("No errors logged.")
+            else:
+                err_df = pd.DataFrame(errs)[["created_at", "provider", "model_id", "question_id", "error_type", "message_redacted"]]
+                st.dataframe(err_df, width="stretch", hide_index=True)
+                e1, e2 = st.columns([1.3, 2.7])
+                e1.download_button(
+                    "Export logs CSV",
+                    data=sanitize_dataframe_for_csv(err_df).to_csv(index=False).encode("utf-8"),
+                    file_name="error_logs_redacted.csv",
+                    mime="text/csv",
+                    width="stretch",
+                )
+                with e2:
+                    chk = st.checkbox("Confirm clearing all error logs", key="set_clear_errs_chk")
+                    if st.button("Clear error logs", disabled=not chk):
+                        deleted = repo.clear_errors()
+                        st.success(f"Cleared {deleted} error log record(s).")
+                        st.rerun()

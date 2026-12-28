@@ -15,6 +15,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 import pandas as pd
 
 from config import (
+    MAX_DATASET_ROWS,
+    MAX_UPLOAD_FILE_BYTES,
     SAMPLE_CSV_PATH,
     SAMPLE_JSON_PATH,
     VALID_CATEGORIES,
@@ -333,6 +335,9 @@ def parse_csv_bytes(
     """Decode, parse, and validate uploaded CSV bytes."""
     if not data or not data.strip():
         raise DatasetValidationError(["Uploaded CSV file is empty."])
+    if len(data) > MAX_UPLOAD_FILE_BYTES:
+        mb = MAX_UPLOAD_FILE_BYTES / (1024 * 1024)
+        raise DatasetValidationError([f"Uploaded CSV file exceeds the {mb:.0f} MB security limit."])
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
@@ -349,6 +354,8 @@ def parse_csv_bytes(
                     [f"Row {idx}: Malformed CSV row has more columns than header ({len(reader.fieldnames)} expected)."]
                 )
             rows.append({k.strip(): v for k, v in row.items() if k is not None})
+            if len(rows) > MAX_DATASET_ROWS:
+                raise DatasetValidationError([f"CSV exceeds maximum allowed dataset limit of {MAX_DATASET_ROWS} rows."])
     except csv.Error as exc:
         raise DatasetValidationError([f"Malformed CSV syntax: {exc}"]) from exc
 
@@ -364,6 +371,9 @@ def parse_json_bytes(
     """Decode, parse, and validate uploaded JSON bytes."""
     if not data or not data.strip():
         raise DatasetValidationError(["Uploaded JSON file is empty."])
+    if len(data) > MAX_UPLOAD_FILE_BYTES:
+        mb = MAX_UPLOAD_FILE_BYTES / (1024 * 1024)
+        raise DatasetValidationError([f"Uploaded JSON file exceeds the {mb:.0f} MB security limit."])
     try:
         text = data.decode("utf-8-sig")
         payload = json.loads(text)
@@ -381,6 +391,8 @@ def parse_json_bytes(
             ["JSON must be an array of question objects or an object containing a 'questions' list."]
         )
 
+    if len(records) > MAX_DATASET_ROWS:
+        raise DatasetValidationError([f"JSON dataset exceeds maximum allowed limit of {MAX_DATASET_ROWS} rows."])
     return validate_records(records, allow_aliases=allow_aliases, custom_mapping=custom_mapping)
 
 
@@ -417,7 +429,9 @@ def records_to_csv_bytes(records: Sequence[Union[QuestionRecord, Dict[str, Any]]
                     "notes": r.get("notes", ""),
                 }
             )
-    df = pd.DataFrame(rows)
+    from config import sanitize_dataframe_for_csv
+
+    df = sanitize_dataframe_for_csv(pd.DataFrame(rows))
     return df.to_csv(index=False).encode("utf-8")
 
 

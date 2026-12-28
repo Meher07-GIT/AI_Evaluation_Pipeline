@@ -1201,7 +1201,9 @@ class DatabaseRepository:
         return json.dumps(self.export_run_payload(run_id), indent=2, ensure_ascii=False).encode("utf-8")
 
     def export_run_csv_bytes(self, run_id: int) -> bytes:
-        df = self.get_run_results_df(run_id)
+        from config import sanitize_dataframe_for_csv
+
+        df = sanitize_dataframe_for_csv(self.get_run_results_df(run_id))
         return df.to_csv(index=False).encode("utf-8")
 
     def export_full_backup_bytes(self) -> bytes:

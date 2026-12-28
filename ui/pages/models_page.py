@@ -7,7 +7,7 @@ import html
 import pandas as pd
 import streamlit as st
 
-from config import FREE_TIER_MODELS, PROVIDER_POLICY, get_api_key, get_ollama_base_url, mask_key
+from config import FREE_TIER_MODELS, PROVIDER_POLICY, get_api_key, get_ollama_base_url, is_public_demo_mode, mask_key
 from providers.factory import create_provider
 from providers.ollama_provider import inspect_ollama_server
 from ui.theme import provider_tag, render_header, status_tag
@@ -150,12 +150,21 @@ def render() -> None:
 
     # Primary Local Provider: Ollama
     st.markdown('<h2 class="sub-heading">Local Models — Ollama (Primary)</h2>', unsafe_allow_html=True)
-    ollama_url = get_ollama_base_url(session_overrides=overrides)
-    if "ollama_status_cache" not in st.session_state:
-        st.session_state["ollama_status_cache"] = inspect_ollama_server(ollama_url, timeout=3.0)
-    ollama_st = st.session_state["ollama_status_cache"]
+    if is_public_demo_mode():
+        st.info(
+            "Local Ollama is unavailable and disabled in public cloud mode. Cloud deployments never expose your laptop "
+            "or local Ollama server to the public internet. Run locally to use Ollama."
+        )
+        ollama_st = None
+    else:
+        ollama_url = get_ollama_base_url(session_overrides=overrides)
+        if "ollama_status_cache" not in st.session_state:
+            st.session_state["ollama_status_cache"] = inspect_ollama_server(ollama_url, timeout=3.0)
+        ollama_st = st.session_state["ollama_status_cache"]
 
-    if not ollama_st.reachable:
+    if ollama_st is None:
+        pass
+    elif not ollama_st.reachable:
         st.markdown(
             f"{provider_tag('ollama')} {status_tag('Server unavailable', 'err')} "
             f'<span class="muted">{html.escape(ollama_st.error_message)}</span>',

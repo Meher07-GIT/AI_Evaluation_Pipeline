@@ -1,38 +1,41 @@
-# AI Evaluation Pipeline — Deployment Readiness Assessment
+# Deployment Readiness Report — Phase 08 / Phase 09 Checkpoint
 
 **Date:** 2026-12-28  
-**Current Verdict:** **CONDITIONAL GO (Local Ready) / NO-GO (Public Live-Key Deployment)**
+**Branch Ready for Review:** `feat/noire-responsive-ui` *(baseline `main` @ `e795be6`)*  
+**Target Platform:** Streamlit Community Cloud (zero-budget Python/Streamlit architecture; no Docker, React, Node.js, or FastAPI)
 
 ---
 
-## 1. Readiness Checklist
+## 1. Release Decision
 
-| Area | Status | Notes |
+| Deployment Mode | Decision | Rationale |
 |---|---|---|
-| Zero-budget policy & paid-API guards | **PASS** | `OpenAI`, `Anthropic Claude`, and `DeepSeek` blocked from execution under zero-budget mode; no billing enabled anywhere. |
-| Dependency hygiene (`pip check`) | **PASS** | `70` packages installed, `0` broken requirements, `0` heavy ML frameworks or extra provider SDKs. |
-| Secret exposure & `.gitignore` | **PASS** | `.env`, `*.db`, `reports/*`, and `secrets.toml` ignored; `0` real keys in tracked files; `.env.example` sanitized earlier. |
-| Automated regression suite | **PASS** | **`120 passed in 101.59s`** (`0` failed, `0` skipped). |
-| Local Ollama dynamic discovery | **PASS** | Tested live on `http://127.0.0.1:11434` (`0.40.26`, `qwen2.5-coder:3b`, `40 + 56` → `96`, auto-unloaded). |
-| Cloud deployment without local Ollama | **PASS** | Verified via `test_cloud_deployment_without_local_ollama_no_mock_fallback` (all 6 pages render cleanly; no mock fallback). |
-| Adjustable typography & Deep Burgundy UI | **PASS (Automated)** | `14px`–`23px` scaling + persistence tested; manual Chrome check pending. |
-| Live Gemini / Groq API verification | **PENDING** | No cloud API keys present in `.env`. |
-| Physical DOCX remaining-batch run | **PENDING** | `AI_Evaluation_Test_Dataset.docx` not present in workspace folder. |
-| Real Chrome screenshots & zoom audit | **BLOCKED** | `DevToolsActivePort` not enabled on this host. |
+| **Local single-user install (Windows 11 + Ollama / Gemini)** | **GO** | `130/130` tests pass, `pip check` clean, SQLite integrity `OK`, responsive NOIRÉ + custom typography verified in Chromium. |
+| **Restricted-access / BYO-key cloud demo (`PUBLIC_DEMO_MODE = "true"`)** | **GO WITH CONDITIONS** | Owner keys are never shared; Ollama probing/SSRF, DB restore, run deletion, and global error logs are disabled; prompt/batch/upload limits enforced. Conditions: confirm no real keys in repo, enable Streamlit Cloud viewer restriction if desired, and document ephemeral SQLite resets. |
+| **Unrestricted public multi-user shared-key deployment** | **NO-GO** | Shared SQLite lacks per-user authentication/tenant isolation; owner API keys must never be exposed anonymously. |
 
 ---
 
-## 2. Deployment Caveats (Streamlit Community Cloud)
+## 2. Cloud Deployment Configuration Checklist
 
-- Free cloud instances **cannot reach** your laptop's local Ollama server (`http://127.0.0.1:11434`).
-- Free cloud instances may sleep, and **local SQLite files may reset on restarts** — use the **Export CSV / JSON** and **Backup database (JSON)** buttons in `Results` / `Settings`.
-- **Never expose shared API keys** in a public repository or public app. Set `PUBLIC_DEMO_MODE=true` so visitors supply only their own session-only key in memory.
+- **Entry point:** `app.py`
+- **Dependencies:** `requirements.txt` (verified clean; **no** Playwright/Chromium/dev tools)
+- **Streamlit config:** `.streamlit/config.toml` (`base = "dark"`, NOIRÉ Obsidian + Antique Brass defaults, `gatherUsageStats = false`, `enableXsrfProtection = true`)
+- **Required Cloud Secrets (paste into Streamlit Cloud → App Settings → Secrets; NEVER commit):**
+  ```toml
+  PUBLIC_DEMO_MODE = "true"
+  # Optional only for private authenticated deployments:
+  # GEMINI_API_KEY = "your-free-tier-gemini-key"
+  ```
+- **Ollama behavior in cloud:** Gracefully disabled when `PUBLIC_DEMO_MODE = "true"` (never attempts to connect to `127.0.0.1:11434` or expose your laptop).
+- **Storage caveat:** SQLite on Streamlit Community Cloud is ephemeral across container restarts; advise users to download CSV/JSON exports after runs.
 
 ---
 
-## 3. Recommended Next Steps (Before Pushing / Deploying)
+## 3. Approval Checkpoint (No External Actions Taken Yet)
 
-1. Rotate the credential previously found in `.env.example` if it was active.
-2. Add your working `GEMINI_API_KEY` (and optional `GROQ_API_KEY`) to local `.env` and run a small live batch on `AI_Evaluation_Test_Dataset.docx`.
-3. Inspect **`http://127.0.0.1:8501`** visually in Light & Dark modes across all 4 font sizes (`14px`, `17px`, `20px`, `23px`).
-4. Approve Phase 09 GitHub commit/push and Streamlit Cloud deployment explicitly.
+Awaiting explicit user approval before:
+1. Merging `feat/noire-responsive-ui` into `main`.
+2. Creating / pushing to a GitHub repository (`ai-evaluation-pipeline`) and choosing visibility (Private vs Public).
+3. Publishing to Streamlit Community Cloud and configuring Secrets.
+4. Running any live Gemini/Groq API test after adding keys to `.env` (or rotating any previously exposed key).
