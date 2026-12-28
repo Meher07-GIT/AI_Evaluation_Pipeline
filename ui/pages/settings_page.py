@@ -17,6 +17,7 @@ from config import (
     PROJECT_ROOT,
     get_api_key,
     get_ollama_base_url,
+    is_cloud_environment,
     is_public_demo_mode,
     mask_key,
     sanitize_dataframe_for_csv,
@@ -88,11 +89,14 @@ def render() -> None:
 
     # Ollama endpoint
     st.markdown('<h2 class="sub-heading">Local Models — Ollama Endpoint</h2>', unsafe_allow_html=True)
-    if is_public_demo_mode():
-        st.info("Local Ollama endpoint configuration is disabled in public cloud mode to prevent internal network requests.")
+    if is_public_demo_mode() or is_cloud_environment():
+        st.info("Local Ollama endpoint configuration is disabled in cloud mode to prevent internal network requests.")
     else:
         current_url = get_ollama_base_url(session_overrides=overrides)
-        ollama_st = inspect_ollama_server(current_url, timeout=2.5)
+        if "ollama_status_cache" not in st.session_state:
+            with st.spinner("Checking local Ollama server..."):
+                st.session_state["ollama_status_cache"] = inspect_ollama_server(current_url, timeout=2.5)
+        ollama_st = st.session_state["ollama_status_cache"]
         st.markdown(
             f"{provider_tag('ollama')} "
             f"{status_tag('Connected' if ollama_st.reachable else 'Unavailable', 'ok' if ollama_st.reachable else 'err')} "

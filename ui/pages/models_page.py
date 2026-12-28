@@ -7,7 +7,7 @@ import html
 import pandas as pd
 import streamlit as st
 
-from config import FREE_TIER_MODELS, PROVIDER_POLICY, get_api_key, get_ollama_base_url, is_public_demo_mode, mask_key
+from config import FREE_TIER_MODELS, PROVIDER_POLICY, get_api_key, get_ollama_base_url, is_cloud_environment, is_public_demo_mode, mask_key
 from providers.factory import create_provider
 from providers.ollama_provider import inspect_ollama_server
 from ui.theme import provider_tag, render_header, status_tag
@@ -150,7 +150,7 @@ def render() -> None:
 
     # Primary Local Provider: Ollama
     st.markdown('<h2 class="sub-heading">Local Models — Ollama (Primary)</h2>', unsafe_allow_html=True)
-    if is_public_demo_mode():
+    if is_public_demo_mode() or is_cloud_environment():
         st.info(
             "Local Ollama is unavailable and disabled in public cloud mode. Cloud deployments never expose your laptop "
             "or local Ollama server to the public internet. Run locally to use Ollama."

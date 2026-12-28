@@ -21,7 +21,7 @@ import base64
 import json
 import re
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List
 
 import streamlit as st
 
@@ -152,8 +152,23 @@ THEMES: Dict[str, Dict[str, str]] = {
 }
 
 
+STATIC_FONTS_DIR: Path = Path(__file__).resolve().parent.parent / "static" / "fonts"
+
+
 def _font_face_rule(family: str, path: Path, weight: str, style: str = "normal") -> str:
+    """Prefer browser-cached static HTTP WOFF2 serving; fall back to base64 only if absent."""
     try:
+        static_file = STATIC_FONTS_DIR / path.name
+        if static_file.exists():
+            return (
+                "@font-face {"
+                f' font-family: "{family}";'
+                f' src: url("/app/static/fonts/{path.name}") format("woff2");'
+                f" font-weight: {weight};"
+                f" font-style: {style};"
+                " font-display: swap;"
+                "}"
+            )
         if path.exists():
             encoded = base64.b64encode(path.read_bytes()).decode("ascii")
             return (
@@ -191,6 +206,18 @@ def get_repository() -> DatabaseRepository:
     repo.ensure_sample_dataset()
     repo.recover_interrupted_runs(stale_after_seconds=180)
     return repo
+
+
+@st.cache_data(ttl=15, show_spinner=False)
+def list_datasets_cached(db_path_str: str) -> List[Dict[str, Any]]:
+    """Short-TTL cached dataset summary query to avoid repeated SQLite reads on reruns."""
+    return DatabaseRepository(db_path_str).list_datasets()
+
+
+@st.cache_data(ttl=15, show_spinner=False)
+def list_runs_cached(db_path_str: str, include_mock: bool = False) -> List[Dict[str, Any]]:
+    """Short-TTL cached evaluation run listing query."""
+    return DatabaseRepository(db_path_str).list_runs(include_mock=include_mock)
 
 
 def load_ui_preferences(path: Path = UI_PREFS_PATH) -> Dict[str, Any]:

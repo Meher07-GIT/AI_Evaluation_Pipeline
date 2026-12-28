@@ -12,8 +12,6 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
-import pandas as pd
-
 from config import (
     MAX_DATASET_ROWS,
     MAX_UPLOAD_FILE_BYTES,
@@ -122,7 +120,7 @@ def map_row_aliases(row: Dict[str, Any], custom_mapping: Optional[Dict[str, str]
 
 
 def _parse_accepted_answers(raw: Any) -> List[str]:
-    if raw is None or (isinstance(raw, float) and pd.isna(raw)):
+    if raw is None or (isinstance(raw, float) and math.isnan(raw)):
         return []
     if isinstance(raw, list):
         return [str(a).strip() for a in raw if str(a).strip()]
@@ -141,7 +139,7 @@ def _parse_accepted_answers(raw: Any) -> List[str]:
 
 
 def _parse_keywords(raw: Any) -> List[str]:
-    if raw is None or (isinstance(raw, float) and pd.isna(raw)):
+    if raw is None or (isinstance(raw, float) and math.isnan(raw)):
         return []
     if isinstance(raw, list):
         return [str(k).strip() for k in raw if str(k).strip()]
@@ -235,7 +233,7 @@ def validate_records(
 
         def _get(col: str) -> str:
             val = row.get(col, "")
-            if val is None or (isinstance(val, float) and pd.isna(val)):
+            if val is None or (isinstance(val, float) and math.isnan(val)):
                 return ""
             return str(val).strip()
 
@@ -290,7 +288,7 @@ def validate_records(
 
         tol_raw = row.get("numeric_tolerance", 0.0)
         tol = 0.0
-        if tol_raw not in (None, "") and not (isinstance(tol_raw, float) and pd.isna(tol_raw)):
+        if tol_raw not in (None, "") and not (isinstance(tol_raw, float) and math.isnan(tol_raw)):
             try:
                 tol = float(tol_raw)
                 if not math.isfinite(tol) or tol < 0:
@@ -429,6 +427,7 @@ def records_to_csv_bytes(records: Sequence[Union[QuestionRecord, Dict[str, Any]]
                     "notes": r.get("notes", ""),
                 }
             )
+    import pandas as pd
     from config import sanitize_dataframe_for_csv
 
     df = sanitize_dataframe_for_csv(pd.DataFrame(rows))

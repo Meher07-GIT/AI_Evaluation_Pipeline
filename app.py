@@ -1,11 +1,15 @@
-"""AI Evaluation Pipeline: 6-section multi-model evaluation & verification workspace."""
+"""AI Evaluation Pipeline: 6-section multi-model evaluation & verification workspace.
+
+Cold-start optimized: only the currently selected page module is imported per run.
+"""
 
 from __future__ import annotations
+
+import importlib
 
 import streamlit as st
 
 from config import APP_NAME
-from ui.pages import compare, datasets_page, evaluate, models_page, results, settings_page
 from ui.theme import (
     LOGO_PATH,
     get_active_theme_name,
@@ -23,12 +27,12 @@ st.set_page_config(
 )
 
 SECTIONS = {
-    "Evaluate": evaluate.render,
-    "Results": results.render,
-    "Compare": compare.render,
-    "Datasets": datasets_page.render,
-    "Models": models_page.render,
-    "Settings": settings_page.render,
+    "Evaluate": "ui.pages.evaluate",
+    "Results": "ui.pages.results",
+    "Compare": "ui.pages.compare",
+    "Datasets": "ui.pages.datasets_page",
+    "Models": "ui.pages.models_page",
+    "Settings": "ui.pages.settings_page",
 }
 
 
@@ -48,7 +52,7 @@ def main() -> None:
             current = "Evaluate"
 
         for page_name in SECTIONS:
-            is_active = (page_name == current)
+            is_active = page_name == current
             if st.button(
                 page_name,
                 key=f"nav_btn_{page_name}",
@@ -74,7 +78,12 @@ def main() -> None:
             on_change=_on_sidebar_theme_change,
         )
 
-    SECTIONS[st.session_state.active_page]()
+    active = st.session_state.active_page
+    if active not in SECTIONS:
+        active = "Evaluate"
+    with st.spinner(f"Loading {active}..."):
+        module = importlib.import_module(SECTIONS[active])
+    module.render()
 
 
 if __name__ == "__main__":

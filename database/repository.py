@@ -9,8 +9,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Mapping, Optional, Sequence, Set, Tuple, Union
 
-import pandas as pd
-
 from config import DATABASE_PATH, EVAL_METHOD_VERSION, redact_secrets
 from database.schema import SCHEMA_SQL
 from datasets.manager import QuestionRecord, compute_dataset_hash, load_sample_questions
@@ -1019,6 +1017,8 @@ class DatabaseRepository:
                 WHERE resp.run_id = ?
                 ORDER BY resp.question_id ASC, m.display_name ASC
             """
+            import pandas as pd
+
             return pd.read_sql_query(query, conn, params=(int(run_id),))
 
     def get_leaderboard_comparability(
@@ -1110,6 +1110,8 @@ class DatabaseRepository:
                 GROUP BY m.id
                 ORDER BY COALESCE(avg_score_pct, -1) DESC, COALESCE(avg_latency_ms, 999999) ASC
             """
+            import pandas as pd
+
             return pd.read_sql_query(query, conn, params=params)
 
     def get_category_comparison_df(
@@ -1143,6 +1145,8 @@ class DatabaseRepository:
                 GROUP BY m.id, COALESCE(q.category, 'Unknown')
                 ORDER BY category ASC, model_display_name ASC
             """
+            import pandas as pd
+
             return pd.read_sql_query(query, conn, params=params)
 
     def get_run_trends_df(self, *, include_mock: bool = False) -> pd.DataFrame:
@@ -1165,6 +1169,8 @@ class DatabaseRepository:
                 GROUP BY r.id
                 ORDER BY r.id ASC
             """
+            import pandas as pd
+
             return pd.read_sql_query(query, conn)
 
     # ------------------------------------------------------------------

@@ -395,6 +395,11 @@ def _get_streamlit_secret(key: str) -> Optional[str]:
     return None
 
 
+def is_cloud_environment() -> bool:
+    """Detect managed cloud runtimes (e.g. Render) where laptop localhost Ollama is unreachable."""
+    return _env_bool("RENDER", False) or bool(os.getenv("RENDER_EXTERNAL_URL", "").strip())
+
+
 def is_public_demo_mode() -> bool:
     if _env_bool("PUBLIC_DEMO_MODE", False):
         return True

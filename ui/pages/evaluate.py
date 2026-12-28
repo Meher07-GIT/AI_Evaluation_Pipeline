@@ -9,7 +9,6 @@ import json
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
-import pandas as pd
 import streamlit as st
 
 from config import (
@@ -19,9 +18,9 @@ from config import (
     PUBLIC_MAX_BATCH_QUESTIONS,
     get_api_key,
     get_ollama_base_url,
+    is_cloud_environment,
     is_public_demo_mode,
 )
-from datasets.docx_parser import DocxSecurityError, parse_docx_as_document
 from evaluation.arithmetic import format_clean_number, solve_math_question, verify_reference_answer
 from evaluation.explain import resolve_effective_method
 from evaluation.runner import EvaluationRunner, ModelSelection, RunProgress
@@ -78,16 +77,16 @@ def _discover_active_models(*, force_refresh: bool = False) -> Tuple[Dict[str, D
                 "group": "Cloud Models — Gemini",
             }
 
-    # Local Models — Ollama (strictly dynamic GET /api/tags & /api/ps; disabled in public cloud mode)
+    # Local Models — Ollama (strictly dynamic GET /api/tags & /api/ps; skipped in cloud/Render mode)
     ollama_url = get_ollama_base_url(session_overrides=overrides)
-    if is_public_demo_mode():
+    if is_public_demo_mode() or is_cloud_environment():
         from providers.ollama_provider import OllamaServerStatus
 
         ollama_st = OllamaServerStatus(
             base_url=ollama_url,
             reachable=False,
             installed_models=[],
-            error_message="Local Ollama is disabled in public cloud mode.",
+            error_message="Local Ollama is unavailable in cloud deployment mode.",
         )
     else:
         if force_refresh or "ollama_status_cache" not in st.session_state:
@@ -793,6 +792,8 @@ def _render_document_mode(catalog: Dict[str, Dict[str, Any]], meta: Dict[str, An
     )
     up_doc = st.file_uploader("Upload reference document (.docx, max 5 MB)", type=["docx"], key="doc_eval_uploader")
     if up_doc is not None:
+        from datasets.docx_parser import DocxSecurityError, parse_docx_as_document
+
         try:
             parsed = parse_docx_as_document(up_doc.getvalue(), up_doc.name)
             st.session_state["doc_eval_passages"] = parsed.passages

@@ -137,3 +137,24 @@ def test_public_cloud_mode_disables_ollama_and_admin_ops(monkeypatch):
         assert p_eval.call_count == 0
         assert p_mod.call_count == 0
         assert p_set.call_count == 0
+
+
+def test_render_env_skips_ollama_probes(monkeypatch):
+    from unittest.mock import patch
+    from streamlit.testing.v1 import AppTest
+
+    monkeypatch.delenv("PUBLIC_DEMO_MODE", raising=False)
+    monkeypatch.setenv("RENDER", "true")
+    app_path = str(ROOT / "app.py")
+
+    with patch("ui.pages.evaluate.inspect_ollama_server") as p_eval, patch(
+        "ui.pages.models_page.inspect_ollama_server"
+    ) as p_mod, patch("ui.pages.settings_page.inspect_ollama_server") as p_set:
+        at = AppTest.from_file(app_path, default_timeout=20)
+        for page in ("Evaluate", "Models", "Settings"):
+            at.session_state["active_page"] = page
+            at.run()
+            assert not at.exception
+        assert p_eval.call_count == 0
+        assert p_mod.call_count == 0
+        assert p_set.call_count == 0

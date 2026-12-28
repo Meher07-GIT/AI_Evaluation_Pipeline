@@ -188,4 +188,4 @@ def test_apptest_noire_all_pages_themes_and_font_sizes(tmp_path: Path):
                     assert "#0D0C0A" in md_all if theme == "dark" else "#F2EDE4" in md_all
                     assert "IBM Plex Mono" in md_all
                     assert "Source Serif 4" in md_all
-                    assert "data:font/woff2;base64," in md_all
+                    assert "/app/static/fonts/" in md_all or "data:font/woff2;base64," in md_all
