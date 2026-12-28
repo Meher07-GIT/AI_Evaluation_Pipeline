@@ -12,13 +12,6 @@ import pandas as pd
 import streamlit as st
 
 from config import VALID_CATEGORIES, VALID_DIFFICULTIES, VALID_EVAL_METHODS
-from datasets.docx_parser import (
-    DocxSecurityError,
-    ExtractedDocxQuestion,
-    extract_questions_via_ai,
-    parse_docx_as_document,
-    parse_docx_as_questions,
-)
 from datasets.manager import (
     COLUMN_ALIASES,
     DatasetValidationError,
@@ -94,6 +87,14 @@ def render() -> None:
         ds_name = st.text_input("Name", value=up_file.name.rsplit(".", 1)[0], key="ds_up_name")
 
         if ext == "docx":
+            from datasets.docx_parser import (
+                DocxSecurityError,
+                ExtractedDocxQuestion,
+                extract_questions_via_ai,
+                parse_docx_as_document,
+                parse_docx_as_questions,
+            )
+
             import_mode = st.radio(
                 "How should this DOCX file be imported?",
                 options=["Import as question dataset", "Import as reference document"],

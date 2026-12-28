@@ -22,10 +22,11 @@
 
 ### Cold-Import Module Profile (Baseline Python `.venv`)
 - `streamlit`: **`3,820.3 ms`** *(framework floor)*
+- `ui.charts` (`plotly` + `pandas`): **`4,531.7 ms`** *(now lazy-loaded strictly when charts render in `results.py` & `compare.py`)*
 - `sklearn`: **`2,222.3 ms`** *(lazy-loaded)*
 - `ui.theme` (incl. eager `pandas`): **`2,084.2 ms`** *(now deferred inside DataFrame methods)*
 - `google.genai`: **`1,737.6 ms`** *(lazy-loaded)*
-- `python-docx`: **`482.7 ms`** *(now lazy-loaded inside Document mode)*
+- `python-docx`: **`482.7 ms`** *(now lazy-loaded inside `evaluate.py` Document mode & `datasets_page.py` DOCX upload — `datasets_page` import dropped **`439.9 ms` → `48.4 ms`**, **9.1× faster**)*
 - Baseline `import app`: **`6,722.0 ms`** → After lazy pages/pandas/docx: **`6,628.4 ms`** *(Streamlit itself accounts for `3.8s`; biggest gains are on **rerun payload** & **page switching**!)*
 
 ### Rerun Payload & Page-Switching Improvements

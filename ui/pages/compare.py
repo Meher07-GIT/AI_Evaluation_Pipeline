@@ -11,7 +11,6 @@ import streamlit as st
 from evaluation.recommendations import RANKING_PRIORITIES, recommend_models
 from evaluation.summary import build_canonical_model_summary, classify_row_status
 from evaluation.verifier import verify_response
-from ui.charts import historical_trend_line, latency_hbar, verified_accuracy_hbar
 from ui.theme import format_seconds, friendly_run_status, get_repository, render_header
 
 
@@ -119,6 +118,9 @@ def render() -> None:
         width="stretch",
         hide_index=True,
     )
+
+    with st.spinner("Loading comparison charts..."):
+        from ui.charts import historical_trend_line, latency_hbar, verified_accuracy_hbar
 
     acc_fig = verified_accuracy_hbar(summary_df)
     if acc_fig is not None:

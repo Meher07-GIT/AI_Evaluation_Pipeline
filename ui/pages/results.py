@@ -16,16 +16,6 @@ from evaluation.runner import EvaluationRunner, ModelSelection
 from evaluation.summary import build_canonical_model_summary, classify_row_status
 from evaluation.verifier import analyze_multi_model_agreement, verify_response
 from providers.base import GenerationParams
-from ui.charts import (
-    category_grouped_bar,
-    completion_rate_hbar,
-    correctness_stacked_hbar,
-    latency_hbar,
-    question_heatmap,
-    reliability_hbar,
-    render_coverage_progress_bars,
-    verified_accuracy_hbar,
-)
 from ui.theme import (
     format_seconds,
     format_tokens,
@@ -340,8 +330,19 @@ def render() -> None:
         "Priority Index (0-100) is a weighted ranking score and does NOT mean overall model accuracy."
     )
 
-    # SECTION E — Graphical Performance Analysis (only relevant charts with real data)
+    # SECTION E — Graphical Performance Analysis (lazy-loaded only when runs exist)
     st.markdown('<h2 class="sub-heading">Performance charts</h2>', unsafe_allow_html=True)
+    with st.spinner("Rendering performance charts..."):
+        from ui.charts import (
+            category_grouped_bar,
+            completion_rate_hbar,
+            correctness_stacked_hbar,
+            latency_hbar,
+            question_heatmap,
+            reliability_hbar,
+            render_coverage_progress_bars,
+            verified_accuracy_hbar,
+        )
     acc_fig = verified_accuracy_hbar(summary_df)
     if acc_fig is not None:
         st.plotly_chart(acc_fig, width="stretch", config={"displayModeBar": False})
