@@ -1,18 +1,17 @@
-"""NOIRÉ color identity with custom 3-font licensed local typography system.
+"""Permanent Obsidian Dark design system with licensed local typography.
 
-Preserves the exact extracted NOIRÉ palette (no new colors introduced):
-- Dark Obsidian: #0d0c0a | Charcoal: #16140f | Surface: #1a1813 | Elevated: #221f19
-- Parchment Ivory: #f2ede4 | Cream: #f7f3ec | Linen: #eee8dd | Stone: #c9c0b2
-- Antique Brass Accent: #b9966a (deep #a6835a)
-- Semantic Sage: #6e8b6a | Semantic Terracotta: #a65a4e
+Obsidian Dark palette (permanent — no light mode switching):
+- Background: #0D0C0A | Sidebar: #16140F | Surface: #1A1813 | Elevated: #221F19
+- Primary text: #F2EDE4 | Secondary text: #C9C0B2 | Accent: #B9966A (hover #A6835A)
+- Semantic OK: #6E8B6A | Semantic Error: #A65A4E
 - Breakpoints: Desktop >=1200px | Tablet 810px-1199.98px | Mobile <=809.98px
 
-Three-font real typography (locally bundled SIL OFL 1.1 woff2 — no CDN, no decorative Unicode):
-1. IBM Plex Mono (17-20px): navigation labels, model names/IDs, technical settings, metrics, details
-2. Inter Italic (16-18px) / regular Inter: italic for instructions, descriptions, placeholders,
-   explanations & helper text; regular Inter for long paragraphs, tables & AI answers
-3. Source Serif 4 Bold Italic (34-42px desktop / 26-32px mobile): app title, page & results headings,
-   Best Model Recommendation, important conclusions
+Typography (locally bundled SIL OFL 1.1 woff2 — no CDN, no decorative Unicode):
+- Inter: sidebar navigation, body copy, buttons, inputs, tables & AI answers
+- Inter Italic: instructions, descriptions, placeholders, explanations & helper text
+- Source Serif 4 Bold: AI model names, comparison headings
+- Source Serif 4 Bold Italic: app title, page & results headings, recommendations
+- IBM Plex Mono: model IDs, code, numerical metrics, technical settings
 """
 
 from __future__ import annotations
@@ -34,7 +33,6 @@ from config import (
 )
 from database.repository import DatabaseRepository
 
-LOGO_PATH: Path = Path(__file__).resolve().parent.parent / "assets" / "logo.svg"
 FONTS_DIR: Path = Path(__file__).resolve().parent.parent / "assets" / "fonts"
 INTER_FONT_PATH: Path = FONTS_DIR / "InterVariable.woff2"
 INTER_ITALIC_FONT_PATH: Path = FONTS_DIR / "InterVariable-Italic.woff2"
@@ -66,91 +64,49 @@ _SCALE_FACTORS: Dict[int, float] = {
     25: 1.24,
 }
 
-THEMES: Dict[str, Dict[str, str]] = {
-    "light": {
-        "bg": "#F2EDE4",
-        "surface": "#F7F3EC",
-        "elevated": "#EEE8DD",
-        "text": "#1A1813",
-        "muted": "#4E4940",
-        "border": "#C9C0B2",
-        "border_soft": "rgba(26, 24, 19, 0.14)",
-        "accent": "#B9966A",
-        "accent_deep": "#8A6A42",
-        "accent_hover": "#A6835A",
-        "accent_text": "#0D0C0A",
-        "accent_soft": "#E8DFD0",
-        "sidebar_bg": "#16140F",
-        "sidebar_text": "#F2EDE4",
-        "sidebar_muted": "#A39C8F",
-        "sidebar_hover": "#221F19",
-        "sidebar_active": "#221F19",
-        "sidebar_border": "rgba(242, 237, 228, 0.14)",
-        "hero_bg": "#0D0C0A",
-        "hero_text": "#F2EDE4",
-        "hero_muted": "#C9C0B2",
-        "sec_btn_bg": "#F7F3EC",
-        "sec_btn_text": "#1A1813",
-        "sec_btn_border": "#C9C0B2",
-        "sec_btn_hover": "#EEE8DD",
-        "code_bg": "#EEE8DD",
-        "code_fg": "#1A1813",
-        "ok_fg": "#3F5F3C",
-        "ok_bg": "#E9EFE8",
-        "ok_bd": "#6E8B6A",
-        "err_fg": "#823D32",
-        "err_bg": "#F5EAE7",
-        "err_bd": "#A65A4E",
-        "warn_fg": "#7C5E35",
-        "warn_bg": "#F3ECE0",
-        "warn_bd": "#B9966A",
-        "neutral_fg": "#4E4940",
-        "neutral_bg": "#EEE8DD",
-        "neutral_bd": "#C9C0B2",
-    },
-    "dark": {
-        "bg": "#0D0C0A",
-        "surface": "#1A1813",
-        "elevated": "#221F19",
-        "text": "#F2EDE4",
-        "muted": "#C9C0B2",
-        "border": "rgba(242, 237, 228, 0.18)",
-        "border_soft": "rgba(242, 237, 228, 0.12)",
-        "accent": "#B9966A",
-        "accent_deep": "#B9966A",
-        "accent_hover": "#A6835A",
-        "accent_text": "#0D0C0A",
-        "accent_soft": "#221F19",
-        "sidebar_bg": "#16140F",
-        "sidebar_text": "#F2EDE4",
-        "sidebar_muted": "#A39C8F",
-        "sidebar_hover": "#221F19",
-        "sidebar_active": "#221F19",
-        "sidebar_border": "rgba(242, 237, 228, 0.12)",
-        "hero_bg": "#1A1813",
-        "hero_text": "#F2EDE4",
-        "hero_muted": "#C9C0B2",
-        "sec_btn_bg": "#1A1813",
-        "sec_btn_text": "#F2EDE4",
-        "sec_btn_border": "#C9C0B2",
-        "sec_btn_hover": "#221F19",
-        "code_bg": "#221F19",
-        "code_fg": "#F2EDE4",
-        "ok_fg": "#9BB897",
-        "ok_bg": "#1C241B",
-        "ok_bd": "#6E8B6A",
-        "err_fg": "#D89388",
-        "err_bg": "#2A1B18",
-        "err_bd": "#A65A4E",
-        "warn_fg": "#DEC098",
-        "warn_bg": "#262016",
-        "warn_bd": "#B9966A",
-        "neutral_fg": "#C9C0B2",
-        "neutral_bg": "#221F19",
-        "neutral_bd": "rgba(242, 237, 228, 0.18)",
-    },
+OBSIDIAN_THEME: Dict[str, str] = {
+    "bg": "#0D0C0A",
+    "surface": "#1A1813",
+    "elevated": "#221F19",
+    "text": "#F2EDE4",
+    "muted": "#C9C0B2",
+    "border": "rgba(242, 237, 228, 0.18)",
+    "border_soft": "rgba(242, 237, 228, 0.12)",
+    "accent": "#B9966A",
+    "accent_deep": "#B9966A",
+    "accent_hover": "#A6835A",
+    "accent_text": "#0D0C0A",
+    "accent_soft": "#221F19",
+    "sidebar_bg": "#16140F",
+    "sidebar_text": "#F2EDE4",
+    "sidebar_muted": "#A39C8F",
+    "sidebar_hover": "#221F19",
+    "sidebar_active": "#221F19",
+    "sidebar_border": "rgba(242, 237, 228, 0.12)",
+    "hero_bg": "#1A1813",
+    "hero_text": "#F2EDE4",
+    "hero_muted": "#C9C0B2",
+    "sec_btn_bg": "#1A1813",
+    "sec_btn_text": "#F2EDE4",
+    "sec_btn_border": "#C9C0B2",
+    "sec_btn_hover": "#221F19",
+    "code_bg": "#221F19",
+    "code_fg": "#F2EDE4",
+    "ok_fg": "#9BB897",
+    "ok_bg": "#1C241B",
+    "ok_bd": "#6E8B6A",
+    "err_fg": "#D89388",
+    "err_bg": "#2A1B18",
+    "err_bd": "#A65A4E",
+    "warn_fg": "#DEC098",
+    "warn_bg": "#262016",
+    "warn_bd": "#B9966A",
+    "neutral_fg": "#C9C0B2",
+    "neutral_bg": "#221F19",
+    "neutral_bd": "rgba(242, 237, 228, 0.18)",
 }
 
+THEMES: Dict[str, Dict[str, str]] = {"dark": OBSIDIAN_THEME}
 
 STATIC_FONTS_DIR: Path = Path(__file__).resolve().parent.parent / "static" / "fonts"
 
@@ -233,14 +189,12 @@ def load_ui_preferences(path: Path = UI_PREFS_PATH) -> Dict[str, Any]:
 
 def save_ui_preferences(
     *,
-    theme_mode: str | None = None,
     font_size_px: int | None = None,
     path: Path = UI_PREFS_PATH,
 ) -> None:
     try:
         current = load_ui_preferences(path)
-        if theme_mode is not None and theme_mode in THEMES:
-            current["theme_mode"] = theme_mode
+        current.pop("theme_mode", None)
         if font_size_px is not None:
             current["font_size_px"] = _snap_font_size(font_size_px)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -277,12 +231,12 @@ def get_type_scale(base_px: int | None = None) -> Dict[str, int]:
     k = _SCALE_FACTORS.get(snapped, 1.0)
     return {
         "base": round(19 * k),
-        "brand": round(34 * k),
+        "brand": round(24 * k),
         "h1": round(40 * k),
         "h2": round(30 * k),
         "h3": round(24 * k),
         "model_name": round(24 * k),
-        "nav": round(18 * k),
+        "nav": round(16 * k),
         "input": round(18 * k),
         "btn": round(17 * k),
         "btn_min_h": max(44, round(46 * k)),
@@ -306,31 +260,13 @@ def _fluid_clamp(mobile_px: int, desktop_px: int, k: float, *, floor_px: int = 1
     return f"clamp({m}px, {intercept:.2f}px + {slope:.3f}vw, {d}px)"
 
 
-def get_active_theme_name() -> str:
-    val = str(st.session_state.get("theme_mode", "dark")).lower()
-    return val if val in THEMES else "dark"
-
-
-def set_active_theme_name(mode: str, *, persist: bool = True) -> str:
-    clean = str(mode).lower()
-    if clean not in THEMES:
-        clean = "dark"
-    st.session_state["theme_mode"] = clean
-    if persist:
-        save_ui_preferences(theme_mode=clean)
-    return clean
-
-
 def get_theme_tokens() -> Dict[str, str]:
-    return THEMES[get_active_theme_name()]
+    return OBSIDIAN_THEME
 
 
 def init_session_state() -> None:
     defaults = EvaluationDefaults()
     prefs = load_ui_preferences()
-    if "theme_mode" not in st.session_state:
-        saved_theme = str(prefs.get("theme_mode", "dark")).lower()
-        st.session_state.theme_mode = saved_theme if saved_theme in THEMES else "dark"
     if "font_size_px" not in st.session_state:
         st.session_state.font_size_px = _snap_font_size(prefs.get("font_size_px", DEFAULT_FONT_SIZE))
     if "session_overrides" not in st.session_state:
@@ -353,8 +289,8 @@ def init_session_state() -> None:
         st.session_state.stop_evaluation = False
     if "eval_busy" not in st.session_state:
         st.session_state.eval_busy = False
-    if "quick_saved_token" not in st.session_state:
-        st.session_state.quick_saved_token = None
+    if "saved_bundle_tokens" not in st.session_state:
+        st.session_state.saved_bundle_tokens = {}
 
 
 def inject_theme_css() -> None:
@@ -363,21 +299,17 @@ def inject_theme_css() -> None:
     k = _SCALE_FACTORS.get(get_active_font_size(), 1.0)
     font_face_css = _load_bundled_fonts_css()
 
-    # Style 3 — Source Serif 4 Bold Italic (34-42px desktop / 26-32px mobile)
-    f_brand = _fluid_clamp(26, 34, k)
+    f_brand = _fluid_clamp(20, 24, k)
     f_h1 = _fluid_clamp(30, 40, k)
     f_h2 = _fluid_clamp(26, 34, k)
     f_h3 = _fluid_clamp(22, 26, k)
-    f_hero = _fluid_clamp(28, 36, k)
     f_score = _fluid_clamp(32, 42, k)
 
-    # Style 1 — IBM Plex Mono (17-20px)
-    f_mono_nav = _fluid_clamp(17, 18, k)
+    f_nav = _fluid_clamp(15, 16, k, floor_px=15)
     f_model_serif = _fluid_clamp(21, 24, k)
     f_mono_metric = _fluid_clamp(17, 19, k)
     f_mono_tag = _fluid_clamp(14, 16, k, floor_px=14)
 
-    # Style 2 — Inter Italic (16-18px) & regular Inter for long prose/tables/answers
     f_italic = _fluid_clamp(16, 18, k)
     f_body = _fluid_clamp(17, 19, k)
     f_input = _fluid_clamp(16, 18, k)
@@ -390,16 +322,18 @@ def inject_theme_css() -> None:
         {font_face_css}
 
         :root {{
-            --noire-ease: cubic-bezier(.22, 1, .36, 1);
-            --noire-t-micro: 0.22s;
+            color-scheme: dark !important;
+            --ui-ease: cubic-bezier(.22, 1, .36, 1);
+            --ui-t-micro: 0.20s;
             --font-mono: {MONO_FONT_FAMILY};
             --font-sans: {UI_FONT_FAMILY};
             --font-serif-bi: {SERIF_DISPLAY_FAMILY};
         }}
 
-        /* Fluid mobile-first foundation (Regular Inter for readable body copy) */
+        /* Permanent Obsidian Dark foundation (system light preference ignored) */
         *, *::before, *::after {{ box-sizing: border-box; }}
         html, body, .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {{
+            color-scheme: dark !important;
             background-color: {t['bg']} !important;
             color: {t['text']} !important;
             font-family: {UI_FONT_FAMILY} !important;
@@ -409,7 +343,7 @@ def inject_theme_css() -> None:
             max-width: 100vw;
         }}
 
-        /* Style 1 — IBM Plex Mono: model IDs, code, metrics, technical settings */
+        /* IBM Plex Mono: model IDs, code, metrics, technical settings */
         code, pre, [data-testid="stCode"] code, [data-testid="stCode"] pre {{
             font-family: {MONO_FONT_FAMILY} !important;
             font-style: normal !important;
@@ -426,7 +360,7 @@ def inject_theme_css() -> None:
         }}
         header[data-testid="stHeader"] button,
         header[data-testid="stHeader"] svg,
-        header[data-testid="stHeader"] span {{
+        header[data-testid="stHeader"] span:not([data-testid="stIconMaterial"]) {{
             color: {t['text']} !important;
             fill: {t['text']} !important;
         }}
@@ -438,58 +372,45 @@ def inject_theme_css() -> None:
             margin: 0 auto;
         }}
 
-        /* NOIRÉ Editorial Sidebar (Charcoal + IBM Plex Mono navigation) */
+        /* Compact Professional Sidebar (Obsidian Charcoal + Clean Inter Navigation) */
         section[data-testid="stSidebar"] {{
             background-color: {t['sidebar_bg']} !important;
             border-right: 1px solid {t['sidebar_border']} !important;
         }}
+        section[data-testid="stSidebar"] > div:first-child {{
+            padding-top: 1.1rem !important;
+        }}
+        section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {{
+            padding: 0.4rem 0.85rem 1.25rem 0.85rem !important;
+        }}
+        section[data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{
+            gap: 0.25rem !important;
+        }}
+        section[data-testid="stSidebar"] [data-testid="stElementContainer"] {{
+            margin: 0 !important;
+        }}
         @media (min-width: 810px) {{
             section[data-testid="stSidebar"] {{
-                min-width: 256px;
-                max-width: 290px;
+                min-width: 248px;
+                max-width: 272px;
             }}
         }}
-        /* Preserve Streamlit Material Symbols icon ligatures everywhere */
-        [data-testid="stIconMaterial"],
-        [data-testid="stExpanderToggleIcon"],
-        .material-symbols-rounded,
-        .material-symbols-outlined {{
-            font-family: "Material Symbols Rounded", "Material Symbols Outlined" !important;
-            font-style: normal !important;
-            font-weight: 400 !important;
-            font-size: 20px !important;
-            line-height: 1 !important;
-            letter-spacing: normal !important;
-        }}
-        section[data-testid="stSidebar"] p:not(.brand-name):not(.brand-desc),
+        section[data-testid="stSidebar"] p:not(.brand-name),
         section[data-testid="stSidebar"] label,
         section[data-testid="stSidebar"] div[data-testid="stWidgetLabel"] p {{
             color: {t['sidebar_text']} !important;
-            font-family: {MONO_FONT_FAMILY} !important;
-            font-size: {f_mono_nav} !important;
+            font-family: {UI_FONT_FAMILY} !important;
+            font-size: {f_nav} !important;
             overflow-wrap: anywhere;
         }}
-        section[data-testid="stSidebar"] hr {{ border-color: {t['sidebar_border']} !important; }}
-        section[data-testid="stSidebar"] div[data-baseweb="select"] > div,
-        section[data-testid="stSidebar"] [data-testid="stSelectbox"] div[role="combobox"] {{
-            background-color: {t['sidebar_hover']} !important;
-            color: {t['sidebar_text']} !important;
-            border: 1px solid {t['sidebar_border']} !important;
-            border-radius: 2px !important;
-            font-family: {MONO_FONT_FAMILY} !important;
-            font-size: {f_mono_tag} !important;
-        }}
-        section[data-testid="stSidebar"] div[data-baseweb="select"] svg {{
-            fill: {t['sidebar_text']} !important;
-            color: {t['sidebar_text']} !important;
-        }}
+        section[data-testid="stSidebar"] hr {{ border-color: {t['sidebar_border']} !important; margin: 0.75rem 0 !important; }}
         section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] button,
         section[data-testid="stSidebar"] [data-testid="stSidebarCollapseButton"] svg {{
             color: {t['sidebar_text']} !important;
             fill: {t['sidebar_text']} !important;
         }}
 
-        /* Style 3 — Source Serif 4 Bold Italic: App Title, Page/Results Headings, Recommendation, Conclusions */
+        /* Application Title in Sidebar (clean, no decorative logo) */
         section[data-testid="stSidebar"] p.brand-name,
         .brand-name {{
             font-family: {SERIF_DISPLAY_FAMILY} !important;
@@ -497,21 +418,15 @@ def inject_theme_css() -> None:
             font-weight: 700 !important;
             font-size: {f_brand} !important;
             color: {t['sidebar_text']} !important;
-            margin: 0.45rem 0 0.1rem 0 !important;
-            line-height: 1.15 !important;
-            letter-spacing: -0.015em !important;
+            margin: 0.15rem 0 1.0rem 0 !important;
+            padding: 0 0 0.7rem 0.15rem !important;
+            border-bottom: 1px solid {t['sidebar_border']} !important;
+            line-height: 1.2 !important;
+            letter-spacing: -0.01em !important;
             overflow-wrap: anywhere;
         }}
-        section[data-testid="stSidebar"] p.brand-desc,
-        .brand-desc {{
-            font-family: {UI_FONT_FAMILY} !important;
-            font-style: italic !important;
-            font-weight: 400 !important;
-            font-size: {f_italic} !important;
-            color: {t['sidebar_muted']} !important;
-            margin: 0 0 1.25rem 0 !important;
-            line-height: 1.35 !important;
-        }}
+
+        /* Headings: Source Serif 4 Bold Italic */
         .block-container h1,
         .block-container h1.page-heading,
         .stMarkdown h1 {{
@@ -559,7 +474,7 @@ def inject_theme_css() -> None:
             line-height: 1.25;
         }}
 
-        /* Style 2 — Inter Italic: instructions, descriptions, helper text, result explanations */
+        /* Supporting descriptions & helper text: Inter Italic */
         .page-desc,
         .instructions,
         .explanation {{
@@ -581,7 +496,7 @@ def inject_theme_css() -> None:
             line-height: 1.48;
         }}
 
-        /* AI model names & comparison headings: Source Serif 4 Bold 700 upright (24px desktop / 21px mobile) */
+        /* AI model names & comparison headings: Source Serif 4 Bold upright */
         .model-name {{
             font-family: {SERIF_DISPLAY_FAMILY} !important;
             font-style: normal !important;
@@ -612,7 +527,7 @@ def inject_theme_css() -> None:
             font-size: {f_score} !important;
             font-variant-numeric: tabular-nums;
             line-height: 1.12;
-            color: {t['accent_deep']} !important;
+            color: {t['accent']} !important;
             margin: 0.25rem 0;
             overflow-wrap: anywhere;
         }}
@@ -627,7 +542,7 @@ def inject_theme_css() -> None:
             color: {t['text']} !important;
         }}
 
-        /* Surfaces & Recommendation Hero (Preserved NOIRÉ 2px crisp geometry) */
+        /* Surfaces & Recommendation Hero */
         .surface {{
             background-color: {t['surface']};
             border: 1px solid {t['border']};
@@ -683,7 +598,7 @@ def inject_theme_css() -> None:
             font-variant-numeric: tabular-nums;
         }}
 
-        /* Evaluation Status Tags (IBM Plex Mono, crisp NOIRÉ colors) */
+        /* Evaluation Status Tags */
         .tag {{
             display: inline-block;
             font-family: {MONO_FONT_FAMILY} !important;
@@ -701,9 +616,9 @@ def inject_theme_css() -> None:
         .tag-ok {{ color: {t['ok_fg']}; background-color: {t['ok_bg']}; border-color: {t['ok_bd']}; }}
         .tag-err {{ color: {t['err_fg']}; background-color: {t['err_bg']}; border-color: {t['err_bd']}; }}
         .tag-warn {{ color: {t['warn_fg']}; background-color: {t['warn_bg']}; border-color: {t['warn_bd']}; }}
-        .tag-accent {{ color: {t['accent_deep']}; background-color: {t['accent_soft']}; border-color: {t['accent']}; }}
+        .tag-accent {{ color: {t['accent']}; background-color: {t['accent_soft']}; border-color: {t['accent']}; }}
 
-        a {{ color: {t['accent_deep']} !important; text-decoration: underline !important; text-underline-offset: 3px; }}
+        a {{ color: {t['accent']} !important; text-decoration: underline !important; text-underline-offset: 3px; }}
         input[type="radio"], input[type="checkbox"] {{ accent-color: {t['accent']} !important; }}
         span[data-baseweb="tag"],
         span[data-tag],
@@ -712,26 +627,27 @@ def inject_theme_css() -> None:
             color: {t['text']} !important;
             border: 1px solid {t['accent']} !important;
             border-radius: 2px !important;
-            font-family: {SERIF_DISPLAY_FAMILY} !important;
+            font-family: {UI_FONT_FAMILY} !important;
             font-style: normal !important;
-            font-size: {f_model_serif} !important;
-            font-weight: 700 !important;
+            font-size: {f_nav} !important;
+            font-weight: 600 !important;
             max-width: 100% !important;
             height: auto !important;
-            padding: 0.25rem 0.6rem !important;
+            padding: 0.28rem 0.6rem !important;
             overflow-wrap: anywhere !important;
+            word-break: break-word !important;
         }}
         span[data-baseweb="tag"] span,
         span[data-tag] > span,
         [data-testid="stMultiSelectTagsContainer"] span[data-tag] span {{
-            font-family: {SERIF_DISPLAY_FAMILY} !important;
+            font-family: {UI_FONT_FAMILY} !important;
             font-style: normal !important;
-            font-weight: 700 !important;
-            font-size: {f_model_serif} !important;
+            font-weight: 600 !important;
+            font-size: {f_nav} !important;
             white-space: normal !important;
         }}
 
-        /* Buttons (>= 44px touch targets, regular Inter SemiBold) */
+        /* Buttons (>= 44px touch targets, Inter SemiBold) */
         .stButton > button,
         .stDownloadButton > button,
         .stFormSubmitButton > button,
@@ -750,9 +666,12 @@ def inject_theme_css() -> None:
             text-decoration: none !important;
             white-space: normal !important;
             line-height: 1.3 !important;
+            transition: background-color var(--ui-t-micro) var(--ui-ease), border-color var(--ui-t-micro) var(--ui-ease), color var(--ui-t-micro) var(--ui-ease);
         }}
         .stButton > button p, .stDownloadButton > button p, .stFormSubmitButton > button p,
-        .stButton > button span, .stDownloadButton > button span, .stFormSubmitButton > button span {{
+        .stButton > button span:not([data-testid="stIconMaterial"]),
+        .stDownloadButton > button span:not([data-testid="stIconMaterial"]),
+        .stFormSubmitButton > button span:not([data-testid="stIconMaterial"]) {{
             color: inherit !important;
             font-family: inherit !important;
             font-size: inherit !important;
@@ -786,34 +705,48 @@ def inject_theme_css() -> None:
             section[data-testid="stSidebar"] .stButton > button:hover {{
                 background-color: {t['sidebar_hover']} !important;
                 color: {t['accent']} !important;
+                border-color: transparent !important;
             }}
         }}
         @media (prefers-reduced-motion: reduce) {{
             *, *::before, *::after {{ transition: none !important; animation: none !important; }}
         }}
 
-        /* Sidebar Navigation (IBM Plex Mono, left-aligned, 17-20px) */
+        /* Sidebar Navigation — Clean Inter, minimal icon alignment, tight spacing */
         section[data-testid="stSidebar"] .stButton > button {{
-            font-family: {MONO_FONT_FAMILY} !important;
+            font-family: {UI_FONT_FAMILY} !important;
             justify-content: flex-start !important;
             text-align: left !important;
-            margin-bottom: 0.25rem !important;
-            padding: 0.65rem 0.95rem !important;
-            border-color: transparent !important;
+            min-height: 44px !important;
+            margin: 0 !important;
+            padding: 0.55rem 0.85rem !important;
+            border: 1px solid transparent !important;
+            border-left: 3px solid transparent !important;
             background-color: transparent !important;
             color: {t['sidebar_text']} !important;
-            font-size: {f_mono_nav} !important;
+            font-size: {f_nav} !important;
             font-weight: 500 !important;
-            transition: background-color var(--noire-t-micro) var(--noire-ease), color var(--noire-t-micro) var(--noire-ease);
+            border-radius: 2px !important;
         }}
         section[data-testid="stSidebar"] .stButton > button > div,
+        section[data-testid="stSidebar"] .stButton > button > div > div {{
+            display: flex !important;
+            align-items: center !important;
+            justify-content: flex-start !important;
+            gap: 0.6rem !important;
+            width: 100% !important;
+        }}
         section[data-testid="stSidebar"] .stButton > button p {{
-            font-family: {MONO_FONT_FAMILY} !important;
+            font-family: {UI_FONT_FAMILY} !important;
             justify-content: flex-start !important;
             text-align: left !important;
-            width: 100% !important;
-            font-size: {f_mono_nav} !important;
+            margin: 0 !important;
+            font-size: {f_nav} !important;
             font-weight: 500 !important;
+        }}
+        section[data-testid="stSidebar"] .stButton > button [data-testid="stIconMaterial"] {{
+            color: {t['sidebar_muted']} !important;
+            font-size: 19px !important;
         }}
         section[data-testid="stSidebar"] .stButton > button[kind="primary"] {{
             background-color: {t['sidebar_active']} !important;
@@ -822,8 +755,15 @@ def inject_theme_css() -> None:
             border-left: 3px solid {t['accent']} !important;
             font-weight: 600 !important;
         }}
+        section[data-testid="stSidebar"] .stButton > button[kind="primary"] p {{
+            font-weight: 600 !important;
+            color: {t['accent']} !important;
+        }}
+        section[data-testid="stSidebar"] .stButton > button[kind="primary"] [data-testid="stIconMaterial"] {{
+            color: {t['accent']} !important;
+        }}
 
-        /* Light & Dark Theme Form Controls + Inter Italic Placeholders/Helpers */
+        /* Dark-Mode Form Controls */
         div[data-testid="stWidgetLabel"] label,
         div[data-testid="stWidgetLabel"] p,
         div[data-testid="stWidgetLabel"] span:not([data-testid="stIconMaterial"]),
@@ -886,7 +826,7 @@ def inject_theme_css() -> None:
             background-color: {t['surface']} !important;
             color: {t['text']} !important;
             border-radius: 2px !important;
-            caret-color: {t['accent_deep']} !important;
+            caret-color: {t['accent']} !important;
         }}
         input[type="number"] {{
             font-family: {MONO_FONT_FAMILY} !important;
@@ -926,16 +866,16 @@ def inject_theme_css() -> None:
             color: {t['text']} !important;
         }}
         [role="option"] {{
-            font-family: {SERIF_DISPLAY_FAMILY} !important;
+            font-family: {UI_FONT_FAMILY} !important;
             font-style: normal !important;
-            font-weight: 700 !important;
-            font-size: {f_model_serif} !important;
+            font-weight: 500 !important;
+            font-size: {f_input} !important;
             color: {t['text']} !important;
             background-color: {t['surface']} !important;
         }}
         [role="option"]:hover, [aria-selected="true"][role="option"] {{
             background-color: {t['elevated']} !important;
-            color: {t['text']} !important;
+            color: {t['accent']} !important;
         }}
 
         [data-testid="stFileUploaderDropzone"] {{
@@ -995,19 +935,25 @@ def inject_theme_css() -> None:
         div[data-testid="stAlert"] {{
             border-radius: 2px !important;
             border: 1px solid {t['border']} !important;
+            border-left: 3px solid {t['accent']} !important;
             background-color: {t['surface']} !important;
             color: {t['text']} !important;
             font-family: {UI_FONT_FAMILY} !important;
             font-size: {f_body} !important;
         }}
-        div[data-testid="stAlert"] p {{ color: {t['text']} !important; }}
+        div[data-testid="stAlert"] p,
+        div[data-testid="stAlert"] strong,
+        div[data-testid="stAlert"] li,
+        div[data-testid="stAlert"] span:not([data-testid="stIconMaterial"]) {{
+            color: {t['text']} !important;
+        }}
         hr {{ border-color: {t['border']} !important; margin: 1.5rem 0 !important; }}
         button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, a:focus-visible {{
             outline: 2px solid {t['accent']} !important;
             outline-offset: 2px !important;
         }}
 
-        /* NOIRÉ Responsive Breakpoints */
+        /* Responsive Breakpoints */
         div[data-testid="stHorizontalBlock"] {{ flex-wrap: wrap !important; gap: 0.75rem; }}
         div[data-testid="stColumn"] {{ min-width: 0 !important; }}
         div[data-testid="stPlotlyChart"] {{ max-width: 100% !important; overflow-x: auto !important; }}

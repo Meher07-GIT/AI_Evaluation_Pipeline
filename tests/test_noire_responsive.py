@@ -1,4 +1,4 @@
-"""Tests for NOIRÉ color tokens, custom 3-font system, responsive CSS, and 6-page AppTest."""
+"""Tests for permanent Obsidian Dark tokens, 3-font system, responsive CSS, and 6-page AppTest."""
 
 from __future__ import annotations
 
@@ -31,9 +31,9 @@ FORBIDDEN_BURGUNDY_MARKERS = (
 )
 
 
-def test_noire_exact_tokens_present():
+def test_obsidian_dark_is_only_theme_with_exact_tokens():
+    assert list(THEMES.keys()) == ["dark"]
     dark = THEMES["dark"]
-    light = THEMES["light"]
 
     assert dark["bg"].upper() == "#0D0C0A"
     assert dark["sidebar_bg"].upper() == "#16140F"
@@ -44,27 +44,19 @@ def test_noire_exact_tokens_present():
     assert dark["ok_bd"].upper() == "#6E8B6A"
     assert dark["err_bd"].upper() == "#A65A4E"
 
-    assert light["bg"].upper() == "#F2EDE4"
-    assert light["surface"].upper() == "#F7F3EC"
-    assert light["elevated"].upper() == "#EEE8DD"
-    assert light["text"].upper() == "#1A1813"
-    assert light["border"].upper() == "#C9C0B2"
-    assert light["accent"].upper() == "#B9966A"
-    assert light["ok_bd"].upper() == "#6E8B6A"
-    assert light["err_bd"].upper() == "#A65A4E"
 
-
-def test_zero_burgundy_leftovers_in_active_ui_and_config():
+def test_zero_noire_or_burgundy_leftovers_in_active_ui():
     targets = [
         PROJECT_ROOT / "app.py",
         PROJECT_ROOT / ".streamlit" / "config.toml",
-        PROJECT_ROOT / "assets" / "logo.svg",
         PROJECT_ROOT / "ui" / "theme.py",
         PROJECT_ROOT / "ui" / "charts.py",
         *sorted((PROJECT_ROOT / "ui" / "pages").glob("*.py")),
     ]
     for path in targets:
         text = path.read_text(encoding="utf-8").lower()
+        assert "noiré" not in text and "noire" not in text, f"Leftover NOIRÉ branding in {path.name}"
+        assert "parchment" not in text, f"Leftover Parchment light theme reference in {path.name}"
         for marker in FORBIDDEN_BURGUNDY_MARKERS:
             assert marker not in text, f"Leftover burgundy marker {marker!r} found in {path.name}"
 
@@ -85,9 +77,10 @@ def test_three_font_bundles_and_licenses_exist():
         assert (FONTS_DIR / fname).exists(), f"Missing asset file: {fname}"
 
 
-def test_responsive_css_breakpoints_and_three_font_rules():
+def test_responsive_css_breakpoints_and_obsidian_rules():
     theme_src = (PROJECT_ROOT / "ui" / "theme.py").read_text(encoding="utf-8")
     for required_snippet in (
+        "color-scheme: dark !important;",
         '"IBM Plex Mono"',
         '"Inter"',
         '"Source Serif 4"',
@@ -114,11 +107,12 @@ def test_responsive_css_breakpoints_and_three_font_rules():
 
     charts_src = (PROJECT_ROOT / "ui" / "charts.py").read_text(encoding="utf-8")
     assert "autosize=True" in charts_src
+    assert 'template="plotly_dark"' in charts_src
     assert "SERIF_DISPLAY_FAMILY" in charts_src
     assert "UI_FONT_FAMILY" in charts_src
 
 
-def test_charts_apply_three_font_system_and_autosize():
+def test_charts_locked_to_obsidian_dark_and_autosize():
     acc_df = pd.DataFrame(
         [
             {
@@ -130,9 +124,7 @@ def test_charts_apply_three_font_system_and_autosize():
             }
         ]
     )
-    with patch("ui.theme.get_active_theme_name", return_value="dark"), patch(
-        "ui.theme.get_active_font_size", return_value=19
-    ):
+    with patch("ui.theme.get_active_font_size", return_value=19):
         fig_lat = latency_hbar(acc_df)
         fig_acc = verified_accuracy_hbar(acc_df)
     assert fig_acc is not None
@@ -142,15 +134,10 @@ def test_charts_apply_three_font_system_and_autosize():
         assert "Source Serif 4" in fig.layout.title.font.family
         assert "Inter" in fig.layout.font.family
         assert fig.layout.paper_bgcolor.upper() == "#1A1813"
-
-    with patch("ui.theme.get_active_theme_name", return_value="light"), patch(
-        "ui.theme.get_active_font_size", return_value=19
-    ):
-        fig_lat_light = latency_hbar(acc_df)
-        assert fig_lat_light.layout.paper_bgcolor.upper() == "#F7F3EC"
+        assert fig.layout.plot_bgcolor.upper() == "#1A1813"
 
 
-def test_apptest_noire_all_pages_themes_and_font_sizes(tmp_path: Path):
+def test_apptest_obsidian_all_pages_and_font_sizes(tmp_path: Path):
     prefs_file = tmp_path / "ui_prefs.json"
     app_path = str(PROJECT_ROOT / "app.py")
     fake_ollama = OllamaServerStatus(
@@ -166,26 +153,27 @@ def test_apptest_noire_all_pages_themes_and_font_sizes(tmp_path: Path):
         patch("ui.pages.models_page.inspect_ollama_server", return_value=fake_ollama),
         patch("ui.pages.settings_page.inspect_ollama_server", return_value=fake_ollama),
     ):
-        for theme in ("dark", "light"):
-            for font_px in FONT_SIZE_STEPS:
-                at = AppTest.from_file(app_path, default_timeout=20)
-                at.session_state["theme_mode"] = theme
-                at.session_state["font_size_px"] = font_px
-                at.session_state["active_page"] = "Settings"
-                at.run()
-                assert not at.exception, f"Settings failed ({theme}, {font_px}px): {at.exception}"
-
-        for theme in ("dark", "light"):
+        for font_px in FONT_SIZE_STEPS:
             at = AppTest.from_file(app_path, default_timeout=20)
-            at.session_state["theme_mode"] = theme
-            at.session_state["font_size_px"] = 19
-            for page in pages:
-                at.session_state["active_page"] = page
-                at.run()
-                assert not at.exception, f"{page} failed in {theme}: {at.exception}"
-                md_all = "\n".join(m.value for m in at.markdown)
-                if page == "Evaluate":
-                    assert "#0D0C0A" in md_all if theme == "dark" else "#F2EDE4" in md_all
-                    assert "IBM Plex Mono" in md_all
-                    assert "Source Serif 4" in md_all
-                    assert "/app/static/fonts/" in md_all or "data:font/woff2;base64," in md_all
+            at.session_state["font_size_px"] = font_px
+            at.session_state["active_page"] = "Settings"
+            at.run()
+            assert not at.exception, f"Settings failed ({font_px}px): {at.exception}"
+
+        at = AppTest.from_file(app_path, default_timeout=20)
+        at.session_state["font_size_px"] = 19
+        for page in pages:
+            at.session_state["active_page"] = page
+            at.run()
+            assert not at.exception, f"{page} failed: {at.exception}"
+            md_all = "\n".join(m.value for m in at.markdown)
+            assert "NOIRÉ" not in md_all
+            assert "Parchment" not in md_all
+            assert not any(sb.key == "sidebar_theme_select" for sb in at.selectbox)
+            assert not any(r.key == "settings_theme_radio" for r in at.radio)
+            if page == "Evaluate":
+                assert "#0D0C0A" in md_all
+                assert "color-scheme: dark !important;" in md_all
+                assert "IBM Plex Mono" in md_all
+                assert "Source Serif 4" in md_all
+                assert "/app/static/fonts/" in md_all or "data:font/woff2;base64," in md_all

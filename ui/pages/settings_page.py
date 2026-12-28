@@ -1,5 +1,6 @@
-"""Settings screen: Gemini key, dynamic Ollama endpoint, Appearance, DB maintenance & Diagnostics.
+"""Settings screen: Gemini key, dynamic Ollama endpoint (local only), Typography, DB maintenance & Diagnostics.
 
+Permanent Obsidian Dark theme — no Appearance / theme switching controls.
 No Demo/Mock mode toggle or simulated response switches appear in this interface.
 """
 
@@ -22,21 +23,17 @@ from config import (
     mask_key,
     sanitize_dataframe_for_csv,
 )
-from providers.factory import create_provider
 from providers.ollama_provider import inspect_ollama_server
 from ui.theme import (
     DEFAULT_FONT_SIZE,
     FONT_SIZE_LABELS,
     FONT_SIZE_STEPS,
     get_active_font_size,
-    get_active_theme_name,
     get_repository,
     get_type_scale,
     provider_tag,
     render_header,
-    save_ui_preferences,
     set_active_font_size,
-    set_active_theme_name,
     status_tag,
 )
 
@@ -47,7 +44,7 @@ def render() -> None:
     repo = get_repository()
     render_header(
         "Settings",
-        "Configure Gemini free-tier access, your local Ollama endpoint, appearance, backups, and redacted diagnostics.",
+        "Configure Gemini free-tier access, typography, backups, and redacted diagnostics.",
     )
     overrides = st.session_state.session_overrides
 
@@ -56,17 +53,20 @@ def render() -> None:
     if is_public_demo_mode():
         st.warning("Public deployment guard is active. Shared host API keys are disabled; enter your own key for this session only.")
     gemini_key = get_api_key("gemini", session_overrides=overrides)
+    session_has_key = bool(overrides.get("GEMINI_API_KEY"))
     st.markdown(
         f"{provider_tag('gemini')} {status_tag('Configured' if gemini_key else 'Not configured', 'ok' if gemini_key else 'warn')} "
-        f'<span class="muted">Masked key: <code>{mask_key(gemini_key)}</code> | Free tier only</span>',
+        f'<span class="muted">Masked key: <code>{mask_key(gemini_key)}</code> | '
+        f'{"Session override active" if session_has_key else "Server .env" if gemini_key else "Free tier only"}</span>',
         unsafe_allow_html=True,
     )
     with st.form("settings_gemini_form"):
         entered_key = st.text_input(
             "Session GEMINI_API_KEY (kept in memory only)",
-            value=overrides.get("GEMINI_API_KEY", ""),
+            value="",
+            placeholder="Paste your free-tier Gemini API key for this session...",
             type="password",
-            help="For persistent local setup, store GEMINI_API_KEY in your local .env file. Keys are never saved in SQLite.",
+            help="Keys entered here stay strictly in your browser session memory and are never prepopulated or saved in SQLite.",
         )
         c1, c2 = st.columns(2)
         apply_g = c1.form_submit_button("Apply session key", type="primary")
@@ -75,10 +75,10 @@ def render() -> None:
         updated = dict(overrides)
         if entered_key.strip():
             updated["GEMINI_API_KEY"] = entered_key.strip()
+            st.session_state.session_overrides = updated
+            st.success("Session key updated in memory only.")
         else:
-            updated.pop("GEMINI_API_KEY", None)
-        st.session_state.session_overrides = updated
-        st.success("Session key updated in memory only.")
+            st.warning("Enter a non-empty API key, or click Clear session key.")
         st.rerun()
     if clear_g:
         updated = dict(overrides)
@@ -87,11 +87,9 @@ def render() -> None:
         st.info("Session key cleared.")
         st.rerun()
 
-    # Ollama endpoint
-    st.markdown('<h2 class="sub-heading">Local Models — Ollama Endpoint</h2>', unsafe_allow_html=True)
-    if is_public_demo_mode() or is_cloud_environment():
-        st.info("Local Ollama endpoint configuration is disabled in cloud mode to prevent internal network requests.")
-    else:
+    # Local Ollama endpoint (hidden in cloud / Render deployments)
+    if not (is_public_demo_mode() or is_cloud_environment()):
+        st.markdown('<h2 class="sub-heading">Local Models — Ollama Endpoint</h2>', unsafe_allow_html=True)
         current_url = get_ollama_base_url(session_overrides=overrides)
         if "ollama_status_cache" not in st.session_state:
             with st.spinner("Checking local Ollama server..."):
@@ -113,27 +111,9 @@ def render() -> None:
             st.session_state.pop("ollama_status_cache", None)
             st.rerun()
 
-    # Appearance
-    st.markdown('<h2 class="sub-heading">Appearance</h2>', unsafe_allow_html=True)
-    current_theme = get_active_theme_name()
-    st.session_state["settings_theme_radio"] = current_theme
-
-    def _on_settings_theme_change() -> None:
-        set_active_theme_name(st.session_state["settings_theme_radio"])
-
-    st.radio(
-        "Theme",
-        options=["dark", "light"],
-        format_func=lambda v: "NOIRÉ Obsidian (Dark)" if v == "dark" else "NOIRÉ Parchment (Light)",
-        horizontal=True,
-        key="settings_theme_radio",
-        on_change=_on_settings_theme_change,
-    )
-
     # Typography (Global adjustable font size — persisted locally)
-    st.markdown('<h3 style="margin:1.1rem 0 0.4rem 0;">Typography</h3>', unsafe_allow_html=True)
+    st.markdown('<h2 class="sub-heading">Typography</h2>', unsafe_allow_html=True)
     cur_px = get_active_font_size()
-    # Keep radio widget synchronized with Increase / Decrease / Reset button clicks
     st.session_state["settings_font_size_radio"] = cur_px
 
     def _on_font_radio_change() -> None:
@@ -185,7 +165,7 @@ def render() -> None:
         f'<span class="muted">Live typography preview ({FONT_SIZE_LABELS[cur_px]})</span>'
         f'<div style="font-family:&quot;Source Serif 4&quot;,Cambria,serif;font-style:italic;font-weight:700;font-size:{sc["h2"]}px;margin:0.35rem 0 0.25rem 0;">Heading sample (Source Serif 4 Bold Italic)</div>'
         f'<div style="font-family:&quot;Source Serif 4&quot;,Cambria,serif;font-style:normal;font-weight:700;font-size:{sc["model_name"]}px;margin:0.2rem 0 0.15rem 0;">Gemini 3.5 Flash Lite (Source Serif 4 Bold — Model Name)</div>'
-        f'<div style="font-family:&quot;IBM Plex Mono&quot;,monospace;font-size:{sc["num"]}px;margin:0.1rem 0 0.3rem 0;">gemini-3.8-flash • 0.84 s • 94.2% (IBM Plex Mono)</div>'
+        f'<div style="font-family:&quot;IBM Plex Mono&quot;,monospace;font-size:{sc["num"]}px;margin:0.1rem 0 0.3rem 0;">gemini-3.5-flash-lite • 0.84 s • 94.2% (IBM Plex Mono)</div>'
         f'<div style="font-family:&quot;Inter&quot;,sans-serif;font-style:italic;font-size:{sc["caption"]}px;margin-bottom:0.25rem;">Supporting explanation and helper text (Inter Italic).</div>'
         f'<div style="font-size:{sc["base"]}px;font-weight:400;line-height:1.55;">'
         f'Readable body text scales immediately across navigation, inputs, answers, tables, and charts without restarting.'
@@ -197,7 +177,7 @@ def render() -> None:
 
     # Secondary sections collapsed
     st.markdown('<h2 class="sub-heading">Maintenance & diagnostics</h2>', unsafe_allow_html=True)
-    with st.expander("Database health, backups, and archived mock records", expanded=False):
+    with st.expander("Database health, backups, and storage notes", expanded=False):
         diag = repo.integrity_check()
         mock_n = repo.get_run_archived_mock_count()
         st.markdown(
@@ -212,6 +192,12 @@ def render() -> None:
             f'Errors: {diag["table_counts"].get("error_logs", 0)}</span></div>',
             unsafe_allow_html=True,
         )
+        if is_cloud_environment() or is_public_demo_mode():
+            st.caption(
+                "Cloud storage notice: On ephemeral containers (such as Render Free), saved evaluations live for the "
+                "lifetime of the running container and reset on restart or redeploy. Download JSON/CSV backups to keep "
+                "results long-term."
+            )
         if mock_n:
             st.caption(
                 f"{mock_n} historical mock run(s) remain preserved on disk but are excluded from live workspace analytics and rankings."

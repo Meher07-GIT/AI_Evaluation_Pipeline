@@ -41,6 +41,8 @@ from ui.theme import (
     format_tokens,
     friendly_run_status,
     get_repository,
+    list_datasets_cached,
+    list_runs_cached,
     provider_tag,
     render_header,
     render_model_response,
@@ -131,13 +133,13 @@ def _discover_active_models(*, force_refresh: bool = False) -> Tuple[Dict[str, D
 
 
 def _render_provider_status_bar(meta: Dict[str, Any]) -> bool:
-    c1, c2, c3 = st.columns([1.8, 2.2, 1.1])
+    c1, c2, c3 = st.columns([2.0, 2.3, 1.0])
     with c1:
-        g_txt = "Connected (key configured)" if meta["gemini_ready"] else "Not configured (add key in Settings)"
+        g_txt = "Connected" if meta["gemini_ready"] else "Key missing (Settings)"
         st.markdown(f"{provider_tag('gemini')} <span class='muted'>{g_txt}</span>", unsafe_allow_html=True)
     with c2:
         if meta["ollama_reachable"]:
-            o_txt = f"Connected • {meta['ollama_installed_count']} installed model(s)"
+            o_txt = f"Connected • {meta['ollama_installed_count']} installed"
         else:
             o_txt = f"Unavailable ({meta['ollama_url']})"
         st.markdown(f"{provider_tag('ollama')} <span class='muted'>{html.escape(o_txt)}</span>", unsafe_allow_html=True)
@@ -325,6 +327,7 @@ def _execute_question_across_models(
 
     return {
         "token": token,
+        "mode": "quick",
         "question": question,
         "expected": expected,
         "approach": approach,
@@ -338,34 +341,45 @@ def _execute_question_across_models(
 
 
 def _save_bundle_to_db(bundle: Dict[str, Any]) -> Optional[int]:
+    """Automatically persist Quick/Document evaluation bundles once per unique token."""
     token = bundle["token"]
-    if st.session_state.get("quick_saved_token") == token:
-        return None
+    saved_map: Dict[str, int] = st.session_state.setdefault("saved_bundle_tokens", {})
+    if token in saved_map:
+        return saved_map[token]
+
     repo = get_repository()
     results = bundle["results"]
     ok_n = sum(1 for r in results if r["response"].ok)
     fail_n = len(results) - ok_n
     status = "completed" if fail_n == 0 else ("failed" if ok_n == 0 else "completed_with_errors")
+    is_doc = bundle.get("mode") == "document"
+    mode_label = "Document evaluation" if is_doc else "Quick evaluation"
+    category = "Mathematics" if bundle.get("calculation_steps") else ("Document" if is_doc else "General knowledge")
+    run_prefix = "Doc" if is_doc else "Eval"
 
     ds_id = repo.create_dataset(
-        name=f"Quick evaluation ({datetime.now().strftime('%Y-%m-%d %H:%M')})",
-        description="Saved from Evaluate workspace",
+        name=f"{mode_label} ({datetime.now().strftime('%Y-%m-%d %H:%M')})",
+        description="Saved automatically from Evaluate workspace",
         version="1.0",
         is_sample=False,
         questions=[
             {
                 "question_id": "QE-01",
-                "category": "Mathematics" if bundle.get("calculation_steps") else "General knowledge",
+                "category": category,
                 "prompt": bundle["question"],
                 "expected_answer": bundle["expected"] or (bundle["verified_answer"] or "Not provided"),
-                "evaluation_method": resolve_effective_method("auto", bundle["expected"] or (bundle["verified_answer"] or ""), question=bundle["question"]),
+                "evaluation_method": resolve_effective_method(
+                    "auto",
+                    bundle["expected"] or (bundle["verified_answer"] or ""),
+                    question=bundle["question"],
+                ),
                 "difficulty": "medium",
             }
         ],
     )
     q_row = repo.get_dataset_questions(ds_id)[0]
     run_id = repo.create_run(
-        run_name=f"Eval: {bundle['question'][:46]}",
+        run_name=f"{run_prefix}: {bundle['question'][:46]}",
         dataset_id=ds_id,
         dataset_hash=token,
         is_mock=False,
@@ -441,8 +455,15 @@ def _save_bundle_to_db(bundle: Dict[str, Any]) -> Optional[int]:
                 error_type=resp.error_type or resp.status,
                 message=resp.error_message or "Request failed.",
             )
-    st.session_state.quick_saved_token = token
+    saved_map[token] = run_id
+    bundle["saved_run_id"] = run_id
     st.session_state.last_run_id = run_id
+    st.session_state.quick_saved_token = token
+    try:
+        list_runs_cached.clear()
+        list_datasets_cached.clear()
+    except Exception:
+        pass
     return run_id
 
 
@@ -553,16 +574,30 @@ def _render_verification_bundle(bundle: Dict[str, Any]) -> None:
             parts.append(f"Fastest verified correct response: {fastest['model']['display_name']} ({format_seconds(fastest['response'].latency_ms)}).")
         st.success(" ".join(parts))
 
-    saved_tok = st.session_state.get("quick_saved_token")
+    saved_map: Dict[str, int] = st.session_state.setdefault("saved_bundle_tokens", {})
+    saved_id = saved_map.get(bundle["token"]) or bundle.get("saved_run_id")
+    if bundle.get("save_error"):
+        st.error(f"Could not automatically save this evaluation to Results: {bundle['save_error']}")
+
     s1, s2 = st.columns([1.6, 2.4])
-    if saved_tok == bundle["token"]:
-        s1.caption("Saved to Results history.")
-    elif s1.button("Save evaluation to Results", type="primary", width="stretch", key=f"save_bundle_{bundle['token']}"):
-        new_id = _save_bundle_to_db(bundle)
-        if new_id:
-            st.success(f"Saved as Run #{new_id}. Open Results to review anytime.")
+    if saved_id:
+        if s1.button("View Results", type="primary", width="stretch", key=f"view_res_{bundle['token']}"):
+            st.session_state["pending_results_run_id"] = int(saved_id)
+            st.session_state.last_run_id = int(saved_id)
+            st.session_state.active_page = "Results"
             st.rerun()
-    s2.caption(f"Total requests sent: {bundle.get('api_calls', len(results))}")
+        s2.caption(f"Saved automatically to Results as Run #{saved_id} • Requests sent: {bundle.get('api_calls', len(results))}")
+    else:
+        if s1.button("Retry save to Results", type="primary", width="stretch", key=f"save_bundle_{bundle['token']}"):
+            try:
+                new_id = _save_bundle_to_db(bundle)
+                bundle.pop("save_error", None)
+                if new_id:
+                    st.success(f"Saved as Run #{new_id}.")
+                    st.rerun()
+            except Exception as exc:
+                st.error(f"Save failed: {exc}")
+        s2.caption(f"Total requests sent: {bundle.get('api_calls', len(results))}")
 
 
 def _render_advanced_settings() -> Dict[str, Any]:
@@ -683,8 +718,12 @@ def _render_quick_mode(catalog: Dict[str, Dict[str, Any]], meta: Dict[str, Any])
                 r["verification"].evidence_items.append(
                     {"kind": "source_url", "url": source_url.strip(), "note": "User-provided citation URL (not automatically fetched)."}
                 )
+        bundle["mode"] = "quick"
+        try:
+            _save_bundle_to_db(bundle)
+        except Exception as exc:
+            bundle["save_error"] = str(exc)
         st.session_state.qe_bundle = bundle
-        st.session_state.quick_saved_token = None
         st.rerun()
 
     if "qe_bundle" in st.session_state:
@@ -773,6 +812,12 @@ def _render_dataset_mode(catalog: Dict[str, Dict[str, Any]], meta: Dict[str, Any
             on_progress=_on_prog,
         )
         st.session_state.last_run_id = res.run_id
+        st.session_state["pending_results_run_id"] = res.run_id
+        try:
+            list_runs_cached.clear()
+            list_datasets_cached.clear()
+        except Exception:
+            pass
         lbl, _ = friendly_run_status(res.status)
         if res.status == "completed":
             st.success(f"{lbl}: {res.succeeded_tasks} of {res.total_tasks} evaluations completed.")
@@ -829,6 +874,11 @@ def _render_document_mode(catalog: Dict[str, Dict[str, Any]], meta: Dict[str, An
             preloaded_ollama=meta["ollama_loaded"],
             ollama_url=meta["ollama_url"],
         )
+        bundle["mode"] = "document"
+        try:
+            _save_bundle_to_db(bundle)
+        except Exception as exc:
+            bundle["save_error"] = str(exc)
         st.session_state.doc_bundle = bundle
         st.rerun()
 

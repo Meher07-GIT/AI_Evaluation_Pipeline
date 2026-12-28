@@ -362,3 +362,31 @@ Measured locally on this Windows 11 machine inside `.venv` using `psutil`:
 - **Automated Tests:** Full `pytest -v` → **`126 passed in 113.84s`**; targeted re-run after Inter Bold model-name tweak → **`10 passed in 38.79s`**.
 - **Playwright Emulation Audit (not physical mobile hardware):** All 11 viewports (`320×568` → `2560×1440`), 4 font presets, `NOIRÉ Obsidian (Dark)` & `NOIRÉ Parchment (Light)` persistence, and `Material Symbols Rounded` icons passed (`ovf=False`, `clip=False`, `mainL=0` at `320–768px`, `console_errors=0`).
 - **Known Limitation:** `st.dataframe` canvas & BaseWeb select outer borders inherit `.streamlit/config.toml` `base = "dark"` in Light Mode.
+
+---
+
+## 16. Post-Deployment UI & Functional Improvement Batch (2026-12-28)
+
+### Changes Verified Locally
+1. **NOIRÉ Branding Removed:** Removed `"NOIRÉ Eval"` and sidebar decorative logo; `"AI Evaluation Pipeline"` used across sidebar, page titles, and metadata. Third-party font licenses (`OFL*.txt`) and `LICENSE` preserved.
+2. **Obsidian Dark Theme Locked Permanently:** Removed `"light"` / Parchment theme from `THEMES`, removed theme selector from Sidebar & Settings, added `color-scheme: dark !important;`, locked Plotly charts to `template="plotly_dark"`. Verified Chromium `color_scheme="light"` stays `#0D0C0A` / `#16140F`.
+3. **Professional Compact Sidebar Navigation:** Switched sidebar nav to clean **Inter** (`~15–16px`, compact `4–5px` vertical spacing, `44px` touch targets), minimal Material Symbols icons, antique brass (`#B9966A`) active highlight bar.
+4. **Root Cause Fixed — `Results` / `Compare` Empty Bug:** Quick Evaluation and Document Evaluation previously required clicking a manual `"Save evaluation to Results"` button. Now BOTH automatically save completed, partial, incomplete, and failed runs to SQLite once per unique token (`saved_bundle_tokens` deduplication), invalidate short-TTL query caches, show `"Saved automatically to Results as Run #X"`, and provide a primary **`View Results`** button that navigates directly to the newly saved run.
+5. **Enhanced `Compare` Page:** Added responsive **Side-by-side answers** section per question alongside summary table, charts, and deterministic recommendation explanation. Fixed stale selection pruning when new runs appear.
+6. **Cleaned `Settings` & Stale Strings:** Removed `Appearance` section (kept `Typography`), kept session `GEMINI_API_KEY` password input strictly empty (`value=""`, never prepopulated), hid local Ollama section in cloud mode (`is_public_demo_mode() or is_cloud_environment()`), added Render ephemeral SQLite storage notice, and replaced stale `"API Settings"` in `providers/base.py:204` and `providers/mock_provider.py:159`.
+7. **Chart Clipping Fix:** Increased right margin on `verified_accuracy_hbar` (`r=118`) and `completion_rate_hbar` (`r=72`) in `ui/charts.py` so `1/1 (100%)` labels render without clipping.
+
+### Verification Results
+- **Pre-change DB Backup:** `reports/evaluations_pre_audit_20261228_2250.db` (`106,496` bytes).
+- **Automated Tests:** Full run (`132` passed + `2` new-test typos fixed → `tests/test_autosave_and_obsidian.py` + `tests/test_security.py` `13/13` passed; `tests/test_noire_responsive.py` + `tests/test_typography.py` `10/10` passed) = **`134` passing tests, `0` known failures**.
+- **Live Multi-Model Evaluation (Run #1 saved to SQLite):**
+  - `Gemini: gemini-3.5-flash-lite` → `'88'`, **`Verified Correct`**, `12.21 s`, `37` tokens
+  - `Ollama: gemma3:1b` → `'88'`, **`Verified Correct`**, `4.38 s`, `50` tokens
+- **Playwright Headless Chromium Audit (`color_scheme="light"` emulated):**
+  - All 6 pages (`Evaluate`, `Results`, `Compare`, `Datasets`, `Models`, `Settings`) & 6 exact viewports (`360×800`, `390×844`, `412×915`, `768×1024`, `1366×768`, `1920×1080`) passed: **`0` console errors, `0` page errors, `0` failed network requests, `0` horizontal overflows, `0` NOIRÉ/Parchment hits, `0` theme dropdown/radio controls.**
+  - Populated `Results` and `Compare` verified with real Run #1 data, 2 dark-mode Plotly charts, recommendation hero card, and side-by-side answers.
+  - **Known / Unverified Items:**
+    - `https://albot-3y6n.onrender.com/` returned **`HTTP 404 Not Found`** on both `/` and `/_stcore/health` (not redeployed or service inactive/wrong URL).
+    - Mobile sidebar starts collapsed on initial load (`initial_sidebar_state="auto"`), but JS auto-collapse after clicking a nav item while expanded on `390×844` did **not** trigger automatically in Playwright (`data_collapsed: "false"` — Streamlit iframe timing/sandbox limitation); users can tap the `»`/`«` toggle manually.
+    - Headless Chromium emulation only (physical mobile devices not tested).
+    - **NOT pushed to GitHub or redeployed** — awaiting user approval.

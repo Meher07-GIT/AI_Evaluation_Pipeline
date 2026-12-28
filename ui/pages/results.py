@@ -188,11 +188,15 @@ def render() -> None:
     }
     default_id = st.session_state.get("last_run_id")
     keys = list(run_opts.keys())
+    pending_run_id = st.session_state.pop("pending_results_run_id", None)
+    if pending_run_id in keys:
+        st.session_state["res_run_pick"] = pending_run_id
+    elif st.session_state.get("res_run_pick") not in keys:
+        st.session_state["res_run_pick"] = default_id if default_id in keys else keys[0]
     c_sel, c_cmp = st.columns([3.5, 1.5])
     selected_id = c_sel.selectbox(
         "Select saved evaluation",
         options=keys,
-        index=keys.index(default_id) if default_id in keys else 0,
         format_func=lambda k: run_opts[k],
         key="res_run_pick",
     )
@@ -250,7 +254,7 @@ def render() -> None:
             repo.update_run_status(selected_id, status="cancelled")
             st.rerun()
 
-    # SECTION B — Best Model Recommendation (NOIRÉ Obsidian Hero Panel)
+    # SECTION B — Best Model Recommendation (Obsidian Hero Panel)
     st.markdown('<h2 class="compare-heading">Best model recommendation</h2>', unsafe_allow_html=True)
     p_col, _ = st.columns([2.2, 2.8])
     priority = p_col.selectbox(
@@ -387,7 +391,7 @@ def render() -> None:
     ver_ans = next((parsed_map[int(r["response_id"])]["verified_answer"] for _, r in sub.iterrows() if parsed_map[int(r["response_id"])]["verified_answer"]), None)
     if ver_ans:
         st.markdown(f'<div class="surface surface-accent"><span class="muted">Independently verified / evidence answer</span><div class="big-answer">{html.escape(ver_ans)}</div></div>', unsafe_allow_html=True)
-    elif str(first.get("expected_answer") or "").strip():
+    elif str(first.get("expected_answer") or "").strip() and str(first.get("expected_answer") or "").strip().lower() != "not provided":
         st.caption(f"Reference answer provided by user (not independently fact-checked): {first['expected_answer']}")
 
     if len(sub) >= 2:
@@ -456,6 +460,10 @@ def render() -> None:
         from config import is_public_demo_mode
 
         st.caption(f"Evaluator version: v{run_meta.get('eval_version')} | Ranking formula: {rec.formula_text}")
+        st.caption(
+            "Storage note: On ephemeral cloud hosting (such as Render Free), local SQLite files reset on container "
+            "restart or redeploy. Export CSV or JSON below for long-term archival."
+        )
         for lim in rec.limitations:
             st.caption(f"Limitation: {lim}")
         e1, e2, e3 = st.columns([1.3, 1.3, 2.2])

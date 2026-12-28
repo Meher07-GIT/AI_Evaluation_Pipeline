@@ -156,7 +156,7 @@ class MockProvider(BaseProvider):
         return (
             f"Demo response from {self.model_id} to your prompt "
             f"('{prompt[:80]}{'...' if len(prompt) > 80 else ''}'). "
-            "Configure a free GEMINI_API_KEY in .env or API Settings for live Gemini AI outputs."
+            "Configure a free GEMINI_API_KEY in .env or Settings for live Gemini AI outputs."
         )
 
     def _call_api(self, prompt: str, params: GenerationParams) -> ProviderResponse:

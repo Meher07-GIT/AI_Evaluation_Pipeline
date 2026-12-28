@@ -324,18 +324,16 @@ def test_rescore_preserves_original_response_and_makes_zero_api_calls(tmp_path: 
     assert float(df.iloc[0]["final_score"]) == 1.0
 
 
-def test_apptest_all_five_pages_light_and_dark():
+def test_apptest_all_pages_obsidian_dark():
     app_path = str(Path(__file__).resolve().parent.parent / "app.py")
-    for theme in ("light", "dark"):
-        at = AppTest.from_file(app_path, default_timeout=20)
-        at.session_state["theme_mode"] = theme
-        at.run()
-        assert not at.exception, f"Evaluate failed in {theme}: {at.exception}"
+    at = AppTest.from_file(app_path, default_timeout=20)
+    at.run()
+    assert not at.exception, f"Evaluate failed: {at.exception}"
 
-        for page in ("Results", "Compare", "Datasets", "Settings", "Evaluate"):
-            at.session_state["active_page"] = page
-            at.run()
-            assert not at.exception, f"{page} failed in {theme}: {at.exception}"
+    for page in ("Results", "Compare", "Datasets", "Models", "Settings", "Evaluate"):
+        at.session_state["active_page"] = page
+        at.run()
+        assert not at.exception, f"{page} failed: {at.exception}"
 
 
 def test_apptest_evaluate_auto_verification_and_reference_mismatch():

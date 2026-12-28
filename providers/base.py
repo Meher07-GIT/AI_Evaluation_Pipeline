@@ -201,7 +201,7 @@ def classify_error(exc: Exception, *, provider: str, model_id: str) -> ProviderE
         or "authentication" in low
     ):
         return AuthError(
-            f"Authentication failed for {provider} ({model_id}). Check your API key in API Settings or .env. Details: {raw_msg}",
+            f"Authentication failed for {provider} ({model_id}). Check your API key in Settings or .env. Details: {raw_msg}",
             provider=provider,
             model_id=model_id,
             status_code=status_code or 401,

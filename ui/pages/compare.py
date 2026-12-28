@@ -1,17 +1,25 @@
-"""Compare page: focused on comparing compatible models and saved runs across shared benchmarks."""
+"""Compare page: compare compatible models and saved runs across shared benchmarks with side-by-side answers."""
 
 from __future__ import annotations
 
 import html
-from typing import Dict, List
+from typing import Dict
 
 import pandas as pd
 import streamlit as st
 
 from evaluation.recommendations import RANKING_PRIORITIES, recommend_models
 from evaluation.summary import build_canonical_model_summary, classify_row_status
-from evaluation.verifier import verify_response
-from ui.theme import format_seconds, friendly_run_status, get_repository, render_header
+from ui.theme import (
+    format_seconds,
+    format_tokens,
+    friendly_run_status,
+    get_repository,
+    provider_tag,
+    render_header,
+    render_model_response,
+    verification_tag,
+)
 
 
 def _friendly_run_label(r: Dict) -> str:
@@ -38,20 +46,26 @@ def render() -> None:
     if not runs:
         st.markdown(
             '<div class="surface"><strong>No live evaluations to compare yet.</strong><br/>'
-            '<span class="muted">Run evaluations in Evaluate, then open Results for single-run reports or Compare for cross-run comparisons.</span></div>',
+            '<span class="muted">Run evaluations in Evaluate with two or more models (or multiple compatible runs) to compare answers and metrics here.</span></div>',
             unsafe_allow_html=True,
         )
         return
 
     run_labels = {r["id"]: _friendly_run_label(r) for r in runs}
+    valid_ids = list(run_labels.keys())
     default_picks = [runs[0]["id"]]
     if len(runs) >= 2 and runs[1].get("dataset_hash") == runs[0].get("dataset_hash"):
         default_picks.append(runs[1]["id"])
 
+    if "cmp_multi_runs" in st.session_state:
+        cleaned = [rid for rid in st.session_state["cmp_multi_runs"] if rid in valid_ids]
+        st.session_state["cmp_multi_runs"] = cleaned if cleaned else default_picks
+    else:
+        st.session_state["cmp_multi_runs"] = default_picks
+
     selected_ids = st.multiselect(
         "Select one or more compatible evaluations to compare",
-        options=list(run_labels.keys()),
-        default=default_picks,
+        options=valid_ids,
         format_func=lambda k: run_labels[k],
         key="cmp_multi_runs",
     )
@@ -86,7 +100,7 @@ def render() -> None:
     rec = recommend_models(summary_df, combined, priority=priority)
     if rec.has_winner:
         st.markdown(
-            f'<div class="rec-hero"><div class="rec-hero-label">Cross-run comparison leader ({html.escape(priority)})</div>'
+            f'<div class="rec-hero"><div class="rec-hero-label">Comparison leader ({html.escape(priority)})</div>'
             f'<div class="rec-hero-winner">{html.escape(rec.winner_label)}</div>'
             f'<div class="rec-hero-body">{html.escape(rec.reason)}</div></div>',
             unsafe_allow_html=True,
@@ -143,7 +157,50 @@ def render() -> None:
         if len(t_rows) >= 2:
             st.plotly_chart(historical_trend_line(pd.DataFrame(t_rows)), width="stretch", config={"displayModeBar": False})
 
+    # Side-by-side actual answers for each question
+    st.markdown('<h2 class="compare-heading">Side-by-side answers</h2>', unsafe_allow_html=True)
+    q_ids = combined["question_id"].dropna().unique().tolist()
+    picked_q = st.selectbox(
+        "Inspect question",
+        options=q_ids,
+        format_func=lambda qid: f"{qid}: {str(combined[combined['question_id'] == qid].iloc[0]['prompt'])[:85]}",
+        key="cmp_q_pick",
+    )
+    q_sub = combined[combined["question_id"] == picked_q]
+    first_q = q_sub.iloc[0]
+    st.markdown(f"**Question:** {html.escape(str(first_q.get('prompt') or ''))}")
+    v_ans = next(
+        (str(r.get("verified_answer")) for _, r in q_sub.iterrows() if pd.notna(r.get("verified_answer")) and str(r.get("verified_answer")).strip()),
+        None,
+    )
+    exp_ans = str(first_q.get("expected_answer") or "").strip()
+    if v_ans:
+        st.caption(f"Verified answer: {v_ans}")
+    elif exp_ans and exp_ans.lower() != "not provided":
+        st.caption(f"Reference answer (not independently verified): {exp_ans}")
+
+    cols = st.columns(min(2, max(1, len(q_sub))))
+    for idx, (_, r) in enumerate(q_sub.iterrows()):
+        st_name = str(r.get("display_status") or "Unverified")
+        with cols[idx % len(cols)]:
+            st.markdown(
+                f'<div class="surface">{provider_tag(str(r["provider"]))} {verification_tag(st_name)}'
+                f'<div class="model-name">{html.escape(str(r["model_display_name"]))}</div></div>',
+                unsafe_allow_html=True,
+            )
+            if str(r.get("status") or "").lower() == "incomplete_generation":
+                render_model_response(str(r.get("response_text") or ""), is_incomplete=True, key_suffix=f"cmp_{idx}")
+            elif r.get("status") != "success":
+                st.error(f"Request failed ({r.get('status')}).")
+            else:
+                render_model_response(str(r.get("response_text") or ""), is_incomplete=False, key_suffix=f"cmp_{idx}")
+            expl = "" if pd.isna(r.get("explanation")) else str(r.get("explanation") or "")
+            if expl:
+                st.markdown(f"**Why this result?** {expl}")
+            st.caption(f"Response time: {format_seconds(r.get('latency_ms'))} | Tokens: {format_tokens(r.get('total_tokens'))}")
+
     if st.button("Open full single-run report in Results", width="content"):
         st.session_state.last_run_id = selected_ids[0]
+        st.session_state["pending_results_run_id"] = selected_ids[0]
         st.session_state.active_page = "Results"
         st.rerun()

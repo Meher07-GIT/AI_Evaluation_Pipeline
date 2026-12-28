@@ -1,4 +1,4 @@
-"""NOIRÉ color palette Plotly visualizations with custom 3-font typography (zero pie charts, >=20px titles, >=14px labels)."""
+"""Obsidian Dark Plotly visualizations with consistent dark-mode palette (zero pie charts, >=20px titles, >=14px labels)."""
 
 from __future__ import annotations
 
@@ -6,18 +6,17 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from ui.theme import SERIF_DISPLAY_FAMILY, UI_FONT_FAMILY, get_active_theme_name, get_theme_tokens, get_type_scale
+from ui.theme import SERIF_DISPLAY_FAMILY, UI_FONT_FAMILY, get_theme_tokens, get_type_scale
 
 FONT_FAMILY = UI_FONT_FAMILY
 TITLE_FONT = SERIF_DISPLAY_FAMILY
 
 
-def _base_layout(fig: go.Figure, title: str, *, height: int = 340, show_legend: bool = True, top_margin: int = 72) -> go.Figure:
+def _base_layout(fig: go.Figure, title: str, *, height: int = 340, show_legend: bool = True, top_margin: int = 72, right_margin: int = 48) -> go.Figure:
     t = get_theme_tokens()
     sc = get_type_scale()
-    tpl = "plotly_dark" if get_active_theme_name() == "dark" else "plotly_white"
     fig.update_layout(
-        template=tpl,
+        template="plotly_dark",
         autosize=True,
         height=height,
         title=dict(
@@ -30,7 +29,7 @@ def _base_layout(fig: go.Figure, title: str, *, height: int = 340, show_legend: 
         paper_bgcolor=t["surface"],
         plot_bgcolor=t["surface"],
         font=dict(color=t["text"], size=sc["chart_label"], family=FONT_FAMILY),
-        margin=dict(l=24, r=48, t=top_margin, b=82 if show_legend else 48),
+        margin=dict(l=24, r=right_margin, t=top_margin, b=82 if show_legend else 48),
         showlegend=show_legend,
         legend=dict(
             orientation="h",
@@ -89,7 +88,7 @@ def verified_accuracy_hbar(summary_df: pd.DataFrame) -> go.Figure | None:
     )
     fig.update_traces(cliponaxis=False)
     fig.update_layout(xaxis_title="Verified accuracy (%)", xaxis_range=[0, 100])
-    return _base_layout(fig, "Verified Accuracy Comparison", height=max(260, 140 + 58 * len(pdf)), show_legend=False, top_margin=64)
+    return _base_layout(fig, "Verified Accuracy Comparison", height=max(260, 140 + 58 * len(pdf)), show_legend=False, top_margin=64, right_margin=118)
 
 
 def latency_hbar(summary_df: pd.DataFrame) -> go.Figure:
@@ -103,7 +102,7 @@ def latency_hbar(summary_df: pd.DataFrame) -> go.Figure:
             y=plot_df["model_display_name"],
             x=plot_df["avg_s"],
             orientation="h",
-            marker_color=t["accent_deep"] if get_active_theme_name() == "light" else t["accent"],
+            marker_color=t["accent"],
             text=[f"{v:.2f} s" for v in plot_df["avg_s"]],
             textposition="outside",
             textfont=dict(size=14, color=t["text"]),
@@ -115,18 +114,15 @@ def latency_hbar(summary_df: pd.DataFrame) -> go.Figure:
 
 def correctness_stacked_hbar(summary_df: pd.DataFrame) -> go.Figure:
     """3. Answer Distribution — horizontal stacked bar separating every response state."""
-    t = get_theme_tokens()
-    unv_color = "#6B655A" if get_active_theme_name() == "dark" else "#A39C8F"
-    fail_color = "#A65A4E" if get_active_theme_name() == "dark" else "#823D32"
     fig = go.Figure()
     for col, label, color in [
         ("verified_correct", "Verified Correct", "#52734E"),
         ("verified_incorrect", "Verified Incorrect", "#944A3F"),
         ("reference_match", "Reference Match", "#6E8B6A"),
         ("partial_match", "Partial Match", "#B9966A"),
-        ("unverified", "Unverified", unv_color),
+        ("unverified", "Unverified", "#6B655A"),
         ("incomplete", "Incomplete", "#DEC098"),
-        ("failed", "Failed", fail_color),
+        ("failed", "Failed", "#A65A4E"),
     ]:
         vals = summary_df[col].tolist() if col in summary_df.columns else [0] * len(summary_df)
         fig.add_trace(
@@ -139,7 +135,7 @@ def correctness_stacked_hbar(summary_df: pd.DataFrame) -> go.Figure:
                 text=[str(int(v)) if v > 0 else "" for v in vals],
                 textposition="inside",
                 insidetextanchor="middle",
-                textfont=dict(size=14, color="#0D0C0A" if label in ("Incomplete", "Partial Match") else "#FFFFFF"),
+                textfont=dict(size=14, color="#0D0C0A" if label in ("Incomplete", "Partial Match") else "#F2EDE4"),
             )
         )
     fig.update_layout(barmode="stack", xaxis_title="Number of responses")
@@ -147,7 +143,7 @@ def correctness_stacked_hbar(summary_df: pd.DataFrame) -> go.Figure:
 
 
 def render_coverage_progress_bars(summary_df: pd.DataFrame) -> None:
-    """4. Individual per-model verification coverage bars (0-100%, zero grey block)."""
+    """4. Individual per-model verification coverage bars (0-100%)."""
     st.markdown('<h3 style="margin:0.8rem 0 0.5rem 0;">Answers we could verify (coverage)</h3>', unsafe_allow_html=True)
     for _, r in summary_df.iterrows():
         verified = int(r["verified_correct"]) + int(r["verified_incorrect"])
@@ -177,7 +173,7 @@ def completion_rate_hbar(summary_df: pd.DataFrame) -> go.Figure:
     )
     fig.update_traces(cliponaxis=False)
     fig.update_layout(xaxis_title="Requests completed (%)", xaxis_range=[0, 100])
-    return _base_layout(fig, "Request Completion Rate", height=max(260, 140 + 58 * len(summary_df)), show_legend=False, top_margin=64)
+    return _base_layout(fig, "Request Completion Rate", height=max(260, 140 + 58 * len(summary_df)), show_legend=False, top_margin=64, right_margin=72)
 
 
 def reliability_hbar(summary_df: pd.DataFrame) -> go.Figure:
@@ -199,7 +195,7 @@ def reliability_hbar(summary_df: pd.DataFrame) -> go.Figure:
                 marker_color=color,
                 text=[str(int(v)) if v > 0 else "" for v in vals],
                 textposition="inside",
-                textfont=dict(size=14, color="#FFFFFF" if label != "Incomplete Generation" else "#18181B"),
+                textfont=dict(size=14, color="#0D0C0A"),
             )
         )
     fig.update_layout(barmode="group", xaxis_title="Number of requests")
@@ -208,8 +204,7 @@ def reliability_hbar(summary_df: pd.DataFrame) -> go.Figure:
 
 def category_grouped_bar(cat_df: pd.DataFrame) -> go.Figure:
     """6. Grouped bar chart comparing model verified accuracy across categories."""
-    is_dark = get_active_theme_name() == "dark"
-    palette = ["#B9966A", "#C9C0B2", "#6E8B6A", "#A65A4E"] if is_dark else ["#1A1813", "#B9966A", "#6E8B6A", "#6B655A"]
+    palette = ["#B9966A", "#C9C0B2", "#6E8B6A", "#A65A4E"]
     fig = go.Figure()
     for idx, m in enumerate(sorted(cat_df["model_display_name"].unique().tolist())):
         sub = cat_df[cat_df["model_display_name"] == m]
@@ -221,7 +216,7 @@ def category_grouped_bar(cat_df: pd.DataFrame) -> go.Figure:
                 marker_color=palette[idx % len(palette)],
                 text=[f"{v:.0f}%" for v in sub["accuracy_pct"]],
                 textposition="outside",
-                textfont=dict(size=14),
+                textfont=dict(size=14, color="#F2EDE4"),
             )
         )
     fig.update_traces(cliponaxis=False)
@@ -265,7 +260,7 @@ def question_heatmap(df: pd.DataFrame) -> go.Figure:
                 tr.append(lbl)
         z_vals.append(zr)
         txt_vals.append(tr)
-    colorscale = [[0.0, t["err_fg"]], [0.2, t["warn_fg"]], [0.4, "#8E878A"], [0.75, t["accent"]], [1.0, t["ok_fg"]]]
+    colorscale = [[0.0, "#944A3F"], [0.2, "#B9966A"], [0.4, "#6B655A"], [0.75, "#6E8B6A"], [1.0, "#52734E"]]
     fig = go.Figure(
         data=go.Heatmap(
             z=z_vals,
@@ -273,7 +268,7 @@ def question_heatmap(df: pd.DataFrame) -> go.Figure:
             y=q_ids,
             text=txt_vals,
             texttemplate="%{text}",
-            textfont=dict(size=14, color="#FFFFFF"),
+            textfont=dict(size=14, color="#F2EDE4"),
             colorscale=colorscale,
             zmin=0.0,
             zmax=1.0,

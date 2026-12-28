@@ -351,7 +351,7 @@ def test_verification_statuses_constant():
     assert set(VERIFICATION_STATUSES) == expected
 
 
-def test_apptest_all_six_pages_noire_light_and_dark_no_mock_ui():
+def test_apptest_all_six_pages_obsidian_dark_no_mock_ui():
     app_path = str(Path(__file__).resolve().parent.parent / "app.py")
     fake_ollama = OllamaServerStatus(
         base_url="http://127.0.0.1:11434",
@@ -361,16 +361,14 @@ def test_apptest_all_six_pages_noire_light_and_dark_no_mock_ui():
     with patch("ui.pages.evaluate.inspect_ollama_server", return_value=fake_ollama), patch(
         "ui.pages.models_page.inspect_ollama_server", return_value=fake_ollama
     ), patch("ui.pages.settings_page.inspect_ollama_server", return_value=fake_ollama):
-        for theme in ("light", "dark"):
-            at = AppTest.from_file(app_path, default_timeout=20)
-            at.session_state["theme_mode"] = theme
-            for page in ("Evaluate", "Results", "Compare", "Datasets", "Models", "Settings"):
-                at.session_state["active_page"] = page
-                at.run()
-                assert not at.exception, f"{page} failed in {theme}: {at.exception}"
-                # Ensure no Demo/Mock models leak into the selector
-                if page == "Evaluate":
-                    ms_opts = [o for ms in at.multiselect for o in ms.options]
-                    assert not any("mock" in str(o).lower() for o in ms_opts)
-                    assert any("qwen-test:3b" in str(o) for o in ms_opts)
+        at = AppTest.from_file(app_path, default_timeout=20)
+        for page in ("Evaluate", "Results", "Compare", "Datasets", "Models", "Settings"):
+            at.session_state["active_page"] = page
+            at.run()
+            assert not at.exception, f"{page} failed: {at.exception}"
+            # Ensure no Demo/Mock models leak into the selector
+            if page == "Evaluate":
+                ms_opts = [o for ms in at.multiselect for o in ms.options]
+                assert not any("mock" in str(o).lower() for o in ms_opts)
+                assert any("qwen-test:3b" in str(o) for o in ms_opts)
 
