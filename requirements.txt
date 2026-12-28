@@ -1,0 +1,15 @@
+# AI Evaluation Pipeline — Lightweight Python Dependencies
+# Zero-budget stack: Gemini free tier + dynamic Ollama + optional stdlib HTTP adapters.
+# No PyTorch, TensorFlow, LangChain, Docker, Node.js, or extra provider SDKs.
+# Compatible with Python 3.11+ (tested locally on Python 3.14.3).
+
+streamlit>=1.50.0
+google-genai>=1.0.0
+pandas>=2.2.0
+rapidfuzz>=3.10.0
+scikit-learn>=1.5.0
+plotly>=5.24.0
+python-dotenv>=1.0.1
+python-docx>=1.1.0
+pytest>=8.3.0
+psutil>=6.1.0

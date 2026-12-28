@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+.venv-*/
+.venv-playwright/
+venv/
+env/
+
+# Secrets & local configuration (NEVER commit real keys)
+.env
+.env.local
+.env.*
+!.env.example
+.streamlit/secrets.toml
+!.streamlit/secrets.toml.example
+
+# SQLite databases & local runtime state
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+database/evaluations.db
+
+# Generated local reports (keep placeholder)
+reports/*
+!reports/.gitkeep
+
+# IDE / OS noise
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Notebooks checkpoints
+.ipynb_checkpoints/
+
